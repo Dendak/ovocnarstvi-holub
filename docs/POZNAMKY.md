@@ -25,7 +25,13 @@ Na konci každé session: co je hotové, co je rozdělané, co dál.
 - [ ] **Texty webu k moštům** podle rešerše z 31. 10., čeká na rozhodnutí: pryč „bez přidaného cukru“, „bez konzervantů“, „domácí“, „čerstvě
   lisovaná“, „lisujeme“; cena za litr na webu a v ceníku; v e-shopu u každé příchutě údaje o potravině (čl. 14 nařízení 1169/2011). Při přejmenování
   nechat `druhNazev: 'Mošty'`, jinak `sazba_radku()` v `_spolecne.php` počítá 12 % DPH místo 21 %, a upravit `katalog.js` ř. 144, `cenik.js` ř. 39–45 a klíč v `PRICHUTE` v `etikety.js` (jinak se příchuť přestane tisknout).
-- [ ] **EET 2.0 od 1. 1. 2027** (pilot leden, ostrý provoz 1. 2.). Rozhodnuto 27. 10.: výjimka pro prvovýrobu není, EET OFF ne (plátce DPH), Rakousko se neeviduje. Evidují se platby na místě: **ze dvora** a **při rozvozu** (hotově, QR u auta). Stánek zatím ne. Eviduje táta, později musí jít přidat další (Lukáš, Denis) – vlastní přihlášení, u každé evidence kdo. Plán: 1. 11. certifikát EET v MOJE daně → test na Playground (SOAP v4.1, eet.gov.cz Vývojáři) → v přehledu objednávek „Zaplaceno na místě“ + nový „Prodej ze dvora“ (částka, DPH ovoce 12 % / mošty 21 %) s FIK na elektronické účtence; záloha aplikace MOJE EET (od 1. 12.).
+- [ ] **EET 2.0 od 1. 1. 2027** – zákon č. 180/2026 Sb. (vyhlášen 7. 10. 2026, bez novel a bez návrhu u ÚS k 29. 11.). Rozhodnuto 27. 10.: výjimka pro prvovýrobu není, EET OFF ne (plátce DPH), Rakousko se neeviduje. Evidují se platby na místě: **ze dvora** a **při rozvozu** (hotově, QR u auta). Stánek zatím ne. Eviduje táta, později musí jít přidat další (Lukáš, Denis) – vlastní přihlášení, u každé evidence kdo.
+  **Oprava podle rešerše 29. 11.** (ověřeno na eet.gov.cz a psp.cz): povinnost platí už **od 1. 1.**, „ostrý provoz 1. 2.“ je ze starých materiálů FS; v lednu FS jen „nebude vymáhat“ (prohlášení MF 2. 11. a ministryně 19. 11., ne zákon, celní správa se nevyjádřila). **Účtenka se nemění** – EET 2.0 žádné FIK/BKP nepředepisuje, odpověď vrací POK (lze dobrovolně tisknout). Posílá se jen celková částka vč. DPH, bez rozpisu 12/21 % a bez způsobu platby.
+  Eviduje se hotovost vždy a karta/QR/převod zaplacený na místě (dvůr, vyzvednutí, u auta). Neeviduje se platba předem z domova (e-shop převodem/QR) ani faktura převodem. Doplatek na místě = jen doplatek. QR u auta: tržba vzniká, když ho zákazník zaplatí, ne až při spárování z banky (`platby.php` je pozdě) → evidovat při ukázání QR, nezaplacené stornovat. Evidence předem při sestavení rozvozu je přípustná (FS dotaz 588), jinak jen online a při výpadku do 48 h.
+  Jednotky v DIS+: farma (provozovna, tržby ANO), auto rozvozu (dopravní prostředek + SPZ; nejasné, ověřit na lince FS 953 109 109), web e-shopu (tržby NE). Certifikát zdarma (.p12, 366 dní) → `api/data/` přes `data-serveru.sh`, heslo v `nastaveni.php`, nikdy do repa. Playground (SOAP v4, eet.gov.cz Vývojáři) má sdílené testovací certifikáty, napojení jde vyvíjet i bez certifikátu farmy.
+  MOJE eet od 1. 12. (2 jednotky, 4 pracovníci, 42 položek, neumí DPH) = záloha. Pokuta až 500 000 Kč (§ 24). Sleva na dani až 5 000 Kč v přiznání za 2027. Zvážit výchozí platbu v e-shopu „Převodem předem“ (dnes `prevzeti`, `Pokladna.jsx` ř. 139) – méně evidovaných tržeb.
+  Plán: v přehledu objednávek „Zaplaceno na místě“ → zpráva EET (zrušení → storno) + nový „Prodej ze dvora“ (částka, DPH ovoce 12 % / mošty 21 % pro vlastní doklady). **Čeká:** má táta EET v DIS+ aktivované, jednotky oznámené a certifikát (plán byl 1. 11.)? Do poloviny 12. rozhodnout: vlastní napojení, nebo jen MOJE eet.
+- [ ] **Objednávky mimo oblast rozvozu:** e-shop je přijme s poznámkou „Mimo oblast rozvozu – termín dovozu zákazníkovi potvrďte telefonem“. V listopadu musela být taková objednávka (Táborsko) zrušena a peníze vráceny. Návrh: mimo oblast nabídnout jen vyzvednutí na farmě. Čeká na rozhodnutí.
 - [ ] **Upozornění na telefonu:** na tátově iPhonu (aplikace z plochy) přihlásit heslem, Nastavení → Zapnout upozornění → Poslat zkušební. Ověřit, že dorazí.
 **Další krok:** další zdražení moštů (návrh níže) čeká na rozhodnutí táty a Lukáše – 17. 10.: „zatím jak chtěl Lukáš“.
 Nic rozpracovaného v kódu není, main = produkce je čistá.
@@ -78,6 +84,16 @@ Nic rozpracovaného v kódu není, main = produkce je čistá.
 - [ ] Tátovi nastavit „Heslo k objednávkám“ a ikonu přehledu na plochu telefonu i PC (návod v chatu 22. 10.).
 
 ## Historie
+### 2026-11-29
+- Rešerše EET 2.0 (13 agentů s ověřením, klíčové body zkontrolované na eet.gov.cz a psp.cz). Závěry a opravy plánu z 27. 10. jsou v Rozdělaných (EET 2.0), kód beze změny.
+
+### 2026-11-27
+- Golden Delicious vyprodaný (v nabídce jablka Gala, Jonaprince, Idared). Nedostupné zboží (vyprodané, mimo sezónu) je v e-shopu bez ceny (`ProduktKarta.jsx`).
+- Objednávka mimo oblast rozvozu (Táborsko) zrušena, peníze vráceny – návrh v Rozdělaných.
+
+### 2026-11-23
+- Hrušky vyprodané, z nabídky pryč. Přehled objednávek: „bez termínu“ v proužku jen s neodvezenou objednávkou, jinak ve výběru Jiný den.
+
 ### 2026-11-19
 - Supabase 18. 11. poslal varování „scheduled to be paused“, i když budík od 6. 11. denně uspěl. `/auth/v1/health` do databáze nesahá a jeden prázdný anonymní dotaz denně Supabase nestačí (docs: „pár dotazů do databáze denně“, bez záruky; rešerše a stejné případy z 10.–11. 2026).
   Nově jednořádková tabulka `budik` + funkce `budik_zazvonit()` (SECURITY DEFINER, volá jen anon, zapisuje nejvýš 1× za minutu, tabulka přes API zamčená), SQL je v `supabase/schema.sql` a 19. 11. je v Supabase spuštěné.
