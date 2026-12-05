@@ -453,7 +453,10 @@ if (isset($_GET['uctenky']) || isset($_GET['prodeje'])) {
     array_map(fn($o) => substr($o['doklad']['vystaveno'], 0, 7), $doklady),
     array_map(fn($o) => substr(duzp($o), 0, 7), $prodeje))));
   rsort($mesice);
-  $mesic = in_array($_GET['mesic'] ?? '', $mesice, true) ? $_GET['mesic'] : ($mesice[0] ?? date('Y-m'));
+  // Období: měsíc RRRR-MM, nebo celý rok RRRR (export pro účetní za celý rok).
+  $roky = array_values(array_unique(array_map(fn($m) => substr($m, 0, 4), $mesice)));
+  $mesic = in_array($_GET['mesic'] ?? '', array_merge($mesice, $roky), true) ? $_GET['mesic'] : ($mesice[0] ?? date('Y-m'));
+  $celyRok = strlen($mesic) === 4;
   $vMesici = array_values(array_filter($doklady, fn($o) => str_starts_with($o['doklad']['vystaveno'], $mesic)));
   $prodejeMesic = array_values(array_filter($prodeje, fn($o) => str_starts_with(duzp($o), $mesic)));
   $sazby = array_values(array_unique([(int)PRODAVAJICI['sazba_dph'], (int)PRODAVAJICI['sazba_dph_napoje']]));
@@ -511,9 +514,10 @@ if (isset($_GET['uctenky']) || isset($_GET['prodeje'])) {
   } else {
     $obsah .= '<nav class="dny">';
     foreach ($mesice as $m) $obsah .= '<a href="?uctenky=1&mesic=' . h($m) . '"' . ($m === $mesic ? ' class="akt" aria-current="page"' : '') . '>' . h(date('n/Y', strtotime("$m-01"))) . '</a>';
+    foreach ($roky as $r) $obsah .= '<a href="?uctenky=1&mesic=' . h($r) . '"' . ($r === $mesic ? ' class="akt" aria-current="page"' : '') . '>celý rok ' . h($r) . '</a>';
     $obsah .= '</nav>';
     $celkem = 0; $poSazbach = [];
-    if (!$vMesici) $obsah .= '<p class="box">V tomto měsíci žádné účtenky.</p>';
+    if (!$vMesici) $obsah .= '<p class="box">' . ($celyRok ? 'V tomto roce' : 'V tomto měsíci') . ' žádné účtenky.</p>';
     else {
       $obsah .= '<div class="box"><table><tr><td class="muted">Účtenka</td><td class="muted">Zákazník</td><td class="r muted">Celkem</td></tr>';
       foreach ($vMesici as $o) {
@@ -530,7 +534,7 @@ if (isset($_GET['uctenky']) || isset($_GET['prodeje'])) {
           . '<td>' . h($o['jmeno']) . '<br><span class="muted nw">' . h($o['cislo']) . '</span></td><td class="r"' . ($storno ? ' style="text-decoration:line-through"' : '') . '>' . h(kc($c)) . '</td></tr>';
       }
       ksort($poSazbach);
-      $obsah .= '</table><p style="margin:12px 0 0"><b>Celkem za měsíc: ' . h($f2($celkem)) . '</b>' . ($celkem && count(array_filter($vMesici, fn($o) => !empty($o['doklad']['storno']))) ? ' <span class="muted">(bez stornovaných)</span>' : '');
+      $obsah .= '</table><p style="margin:12px 0 0"><b>Celkem ' . ($celyRok ? "za rok $mesic" : 'za měsíc') . ': ' . h($f2($celkem)) . '</b>' . ($celkem && count(array_filter($vMesici, fn($o) => !empty($o['doklad']['storno']))) ? ' <span class="muted">(bez stornovaných)</span>' : '');
       if (PRODAVAJICI['platce_dph']) foreach ($poSazbach as $sz => $x) {
         $obsah .= '<br><span class="muted">DPH ' . (int)$sz . ' %: základ ' . h($f2($x['zaklad'])) . ' · daň ' . h($f2($x['dan'])) . '</span>';
       }
@@ -538,7 +542,7 @@ if (isset($_GET['uctenky']) || isset($_GET['prodeje'])) {
     }
     $trzby = array_sum(array_map('cil_platby', $prodejeMesic));
     $obsah .= '<div class="akce">' . ($vMesici ? '<a class="hl" href="?uctenky=csv&mesic=' . h($mesic) . '">Stáhnout účtenky (CSV / Excel)</a>' : '')
-      . '<a href="?prodeje=csv&mesic=' . h($mesic) . '">Všechny prodeje za měsíc (CSV)</a></div>'
+      . '<a href="?prodeje=csv&mesic=' . h($mesic) . '">Všechny prodeje ' . ($celyRok ? "za rok $mesic" : 'za měsíc') . ' (CSV)</a></div>'
       . '<p class="muted">Všechny prodeje = každá doručená a nestornovaná objednávka podle dne předání, s účtenkou i bez: '
       . count($prodejeMesic) . '×, celkem ' . h(kc($trzby)) . ' včetně DPH, rozepsáno podle sazeb DPH.</p>';
   }
