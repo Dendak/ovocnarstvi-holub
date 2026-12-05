@@ -9,17 +9,19 @@
     <link rel="stylesheet" href="/src/etikety.css" />
   </head>
   <body>
-    <!-- Etikety moštů k tisku na arch Avery 3475 (A4, 3 × 8 etiket 70 × 36 mm). Příchutě jsou ze src/data.js. -->
+    <!-- Etikety moštů k tisku na arch Rayfilm R0100.0527A nebo Avery 3475 (A4, 3 × 8 etiket 70 × 36 mm). Příchutě jsou ze src/data.js. -->
     <section class="ovladani">
       <div class="hlava">
         <div>
           <h1>Etikety moštů</h1>
-          <p>Arch Avery 3475. Tisk: <kbd>Ctrl</kbd>+<kbd>P</kbd> → papír <b>A4</b>, okraje <b>žádné</b>, měřítko <b>100 %</b>
-            (nikdy „přizpůsobit stránce“). Nejdřív to zkuste na obyčejný papír a přiložte ho k archu.</p>
+          <p>Arch Rayfilm R0100.0527A nebo Avery 3475 (3 × 8 etiket 70 × 36 mm). V okně tisku: tiskárna <b>SHARP MX-3640N ETIKETY</b>,
+            papír <b>A4</b> (s A3 vyjdou etikety zmenšené uprostřed listu), okraje <b>žádné</b>, měřítko <b>100 %</b>
+            (nikdy „přizpůsobit stránce“). PDF: ve stejném okně místo tiskárny <b>Uložit jako PDF</b>.
+            Nejdřív to zkuste na obyčejný papír a přiložte ho k archu.</p>
           <p class="poznamka">Názvy a složení platí, až moštárna písemně potvrdí přímo lisované šťávy bez vody, cukru a aromat.
             Co chybí, vytiskne se jako __. Dokud u některé příchuti 3 l chybí datum, nevytiskne se nic.</p>
         </div>
-        <button type="button" id="tisk">Tisknout</button>
+        <button type="button" id="tisk">Tisknout / uložit PDF</button>
       </div>
 
       <div class="tabulka">

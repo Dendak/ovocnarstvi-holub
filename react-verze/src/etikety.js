@@ -1,4 +1,4 @@
-// Etikety moštů k tisku (etikety.html) na arch Avery 3475: A4, 3 × 8 etiket 70 × 36 mm bez mezer.
+// Etikety moštů k tisku (etikety.html) na arch Avery 3475 nebo Rayfilm R0100.0527A: A4, 3 × 8 etiket 70 × 36 mm bez mezer.
 // Příchutě, podíly a adresa jsou z data.js. Názvy, složení a barvy jsou tady v PRICHUTE; příchuť bez záznamu se ukáže, ale nevytiskne.
 import QRCode from 'qrcode'
 import { OBSAH, podilJablka, rozpis } from './data.js'

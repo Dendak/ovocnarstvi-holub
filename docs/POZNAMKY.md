@@ -21,7 +21,11 @@ Na konci každé session: co je hotové, co je rozdělané, co dál.
   Chrome bere výchozí předvolby ovladače) s teplem fixace na 60–89 g/m², nejspíš proto se toner nezapeče. Když se i s Labels stírá, zkusit Heavy paper 1.
   Lesklé archy nejsou Avery 3475: na obalu ověřit „Laser“, lesklá média pro inkoust Sharp zakazuje. Čištění fixace: Device Control → Fusing Cleaning Mode (heslo správce).
   Duchové i na obyčejném papíře se správným typem = servis. Náhrada 70 × 36 mm: Avery 3475, HERMA 4453, Rayfilm R0100.0527A (matné), lesklé pro laser Rayfilm R0119.0527A,
-  do vlhka laserová fólie Rayfilm R0502/R0503.0527A. **Čeká:** co je na obalu archů, nastavení tiskárny, zkouška 5 archů za sebou.
+  do vlhka laserová fólie Rayfilm R0502/R0503.0527A.
+  **5. 12.:** archy jsou Rayfilm R0100.0527A (matné, laser, stejné rozložení jako Avery 3475). Na PC s uživatelem `info` je tiskárna **SHARP MX-3640N ETIKETY**
+  (stejný ovladač PCL6 a IP 192.168.0.226, výchozí boční zásobník a jednostranně; Typ papíru Štítky jde nastavit jen ručně v Předvolbách tisku, PrintTicket ho nemá).
+  Běžná SHARP MX-3640N PCL6 zůstala beze změny. Na tiskárně měl ruční podavač pořád typ Obyčejný (http://192.168.0.226 → Stav zařízení), přepnout na panelu.
+  V Edge byl v okně tisku papír A3: stránka A4 se pak vycentruje, etikety vyšly zmenšené uprostřed listu. **Čeká:** zkouška na A4 se Štítky, 5 archů za sebou.
 - [ ] **Texty webu k moštům** podle rešerše z 31. 10., čeká na rozhodnutí: pryč „bez přidaného cukru“, „bez konzervantů“, „domácí“, „čerstvě
   lisovaná“, „lisujeme“; cena za litr na webu a v ceníku; v e-shopu u každé příchutě údaje o potravině (čl. 14 nařízení 1169/2011). Při přejmenování
   nechat `druhNazev: 'Mošty'`, jinak `sazba_radku()` v `_spolecne.php` počítá 12 % DPH místo 21 %, a upravit `katalog.js` ř. 144, `cenik.js` ř. 39–45 a klíč v `PRICHUTE` v `etikety.js` (jinak se příchuť přestane tisknout).
@@ -84,6 +88,9 @@ Nic rozpracovaného v kódu není, main = produkce je čistá.
 - [ ] Tátovi nastavit „Heslo k objednávkám“ a ikonu přehledu na plochu telefonu i PC (návod v chatu 22. 10.).
 
 ## Historie
+### 2026-12-05
+- Etikety: v návodu Rayfilm R0100.0527A, tiskárna ETIKETY, papír A4 (ne A3) a uložení do PDF přes okno tisku, tlačítko „Tisknout / uložit PDF“. Rozložení archu beze změny.
+
 ### 2026-11-29
 - Rešerše EET 2.0 (13 agentů s ověřením, klíčové body zkontrolované na eet.gov.cz a psp.cz). Závěry a opravy plánu z 27. 10. jsou v Rozdělaných (EET 2.0), kód beze změny.
 
