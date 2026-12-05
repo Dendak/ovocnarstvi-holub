@@ -93,9 +93,9 @@ Nic rozpracovaného v kódu není, main = produkce je čistá.
 - Ceník: „Otevřeno červenec–listopad po–pá 14:00–17:00, jindy po domluvě“ (`SEZONA_PRODEJE` v `terminy.js`). Web (Kontakt) a e-shop (osobní odběr) sezónu zatím neuvádějí.
 - Na PC s uživatelem `info` není git identita (commit jen s `-c user.name/user.email`), do GitHubu se přihlásilo přes Git Credential Manager 5. 12.
 - Tiskárny na tomto PC: má zůstat jen SHARP MX-3640N PCL6 (výchozí, Windows už výchozí tiskárnu sám nemění) a ETIKETY. PS je pryč,
-  „SHARP MX-3640N - WSD“ chce k odebrání správce (Nastavení → Tiskárny a skenery). Zásobníky podle majitele: 1 = A4, 2 = A3, 3 = A5 280 g/m²;
-  tiskárna 5. 12. hlásí Zásobník 3 jako A4 Obyčejný. Na panelu nastavit A5 a Těžký papír 4 (257–300 g/m²), pokud ho zásobník nabídne, jinak A5 z bočního podavače.
-  Ovladač bere zásobníky z tiskárny (Automatická konfigurace, naposledy 5. 11.).
+  „SHARP MX-3640N - WSD“ chce k odebrání správce (Nastavení → Tiskárny a skenery). Zásobníky: 1 = A4, 2 = A3, 3 = **A5R Těžký papír 1** (lehčí karton,
+  nastaveno 5. 12. přes web tiskárny bez hesla: Systémová nastavení → Nastavení zásobníku papíru). Zásobníky nabízejí nejvýš Těžký papír 1 a z A5 jen A5R,
+  karton 280 g/m² proto jen z bočního podavače (nabízí Těžký papír 1–3, Samolepky). Ovladač PCL6 načetl zásobníky 5. 12. (Vlastnosti → Konfigurace → Automatická konfigurace).
 
 ### 2026-11-29
 - Rešerše EET 2.0 (13 agentů s ověřením, klíčové body zkontrolované na eet.gov.cz a psp.cz). Závěry a opravy plánu z 27. 10. jsou v Rozdělaných (EET 2.0), kód beze změny.
