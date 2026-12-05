@@ -242,10 +242,6 @@ body {
 .mesice span { align-self: end; padding-bottom: 1mm; text-align: center; font-size: 8.5pt; font-weight: 600; letter-spacing: 0.02em; color: var(--ink); }
 .kalendar .sezona:last-child { border-bottom: 0.6pt solid var(--line); }
 
-.nabidka { margin: 4.5mm 1mm 0; padding: 3mm 4mm; border-radius: 2mm; background: var(--paper); font-size: 10pt; line-height: 1.45; }
-.nabidka .stitek { display: block; margin-bottom: 0.8mm; }
-.nabidka i { font-style: normal; color: var(--leaf); }
-
 /* ---------- kontakt + QR ---------- */
 .kontakt {
   flex: none;

@@ -91,6 +91,7 @@ Nic rozpracovaného v kódu není, main = produkce je čistá.
 ### 2026-12-05
 - Etikety: v návodu Rayfilm R0100.0527A, tiskárna ETIKETY, papír A4 (ne A3) a uložení do PDF přes okno tisku, tlačítko „Tisknout / uložit PDF“. Rozložení archu beze změny.
 - Ceník: „Otevřeno červenec–listopad po–pá 14:00–17:00, jindy po domluvě“ (`SEZONA_PRODEJE` v `terminy.js`). Web (Kontakt) a e-shop (osobní odběr) sezónu zatím neuvádějí.
+- Ceník bez řádku „Právě nabízíme“ (po sezóně, rozhodnutí majitele). `aktuality.nabidka` v data.js zůstává, web a e-shop dál nabízejí Gala, Jonaprince, Idared.
 - Na PC s uživatelem `info` není git identita (commit jen s `-c user.name/user.email`), do GitHubu se přihlásilo přes Git Credential Manager 5. 12.
 - Tiskárny na tomto PC: má zůstat jen SHARP MX-3640N PCL6 (výchozí, Windows už výchozí tiskárnu sám nemění) a ETIKETY. PS je pryč,
   „SHARP MX-3640N - WSD“ chce k odebrání správce (Nastavení → Tiskárny a skenery). Zásobníky: 1 = A4, 2 = A3, 3 = **A5R Těžký papír 1** (lehčí karton,

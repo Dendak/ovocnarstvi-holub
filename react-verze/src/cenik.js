@@ -91,8 +91,6 @@ const kalendar = `
   ${OBSAH.ovoce.map(o => radekSezony(o.nazev, o.sezona, useky(o.sezonaOd, o.sezonaDo),
     o.sklizenOd ? useky(o.sklizenOd, o.sklizenDo) : useky(o.sezonaOd, o.sezonaDo), BARVY[o.barva] || '#2f5a33')).join('')}
   ${radekSezony('Mošty', 'celoročně', [[0, 1]], [[0, 1]], '#2f5a33')}`
-const nabidka = Object.entries(OBSAH.aktuality.nabidka || {})
-  .map(([druh, odrudy]) => `<b>${esc(druh)}</b> ${esc(odrudy.join(', ') || 'všechny odrůdy')}`).join('<i> · </i>')
 
 // ---------- kontakt + QR kód na e-shop (na obou stranách) ----------
 // Odkazy fungují na obrazovce a v PDF (Tisk → Uložit jako PDF); na papíře vypadají jako text.
@@ -124,7 +122,6 @@ document.getElementById('cenik').innerHTML = `
     ${zahlavi('Kdy máme ovoce', 'Sezóna se podle počasí může o pár dní posunout')}
     <div class="obsah">
       <div class="kalendar">${kalendar}</div>
-      ${nabidka ? `<p class="nabidka"><span class="stitek">Právě nabízíme</span>${nabidka}</p>` : ''}
     </div>
     ${kontakt}
   </section>`
