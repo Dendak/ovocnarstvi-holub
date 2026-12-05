@@ -93,8 +93,8 @@ Nic rozpracovaného v kódu není, main = produkce je čistá.
 - Ceník: „Otevřeno červenec–listopad po–pá 14:00–17:00, jindy po domluvě“ (`SEZONA_PRODEJE` v `terminy.js`). Web (Kontakt) a e-shop (osobní odběr) sezónu zatím neuvádějí.
 - Ceník bez řádku „Právě nabízíme“ (po sezóně, rozhodnutí majitele). `aktuality.nabidka` v data.js zůstává, web a e-shop dál nabízejí Gala, Jonaprince, Idared.
 - Na PC s uživatelem `info` není git identita (commit jen s `-c user.name/user.email`), do GitHubu se přihlásilo přes Git Credential Manager 5. 12.
-- Tiskárny na tomto PC: má zůstat jen SHARP MX-3640N PCL6 (výchozí, Windows už výchozí tiskárnu sám nemění) a ETIKETY. PS je pryč,
-  „SHARP MX-3640N - WSD“ chce k odebrání správce (Nastavení → Tiskárny a skenery). Zásobníky: 1 = A4, 2 = A3, 3 = **A5R Těžký papír 1** (papír 100 g/m², na přání majitele
+- Tiskárny Sharp na tomto PC (5. 12.): PCL6 (výchozí, Windows už výchozí tiskárnu sám nemění), ETIKETY (boční podavač, jednostranně)
+  a **A5 BOČNÍ** (boční podavač, A5, oboustranně po delší straně). Všechny tři jsou stejný ovladač PCL6 na 192.168.0.226. PS a WSD jsou pryč. Zásobníky: 1 = A4, 2 = A3, 3 = **A5R Těžký papír 1** (papír 100 g/m², na přání majitele
   po zaseknutí 5. 12.; nastavuje se přes web tiskárny bez hesla: Systémová nastavení → Nastavení zásobníku papíru). S tímto typem tiskárna zásobník při automatickém
   výběru přeskočí („Došel papír“, „Vložte A5R“) a netiskne oboustranně: v ovladači je nutné zvolit Zdroj papíru Zásobník 3. S typem Obyčejný obojí jde. Zásobníky nabízejí nejvýš Těžký papír 1 a z A5 jen A5R,
   karton 280 g/m² proto jen z bočního podavače (nabízí Těžký papír 1–3, Samolepky). Ovladač PCL6 načetl zásobníky 5. 12. (Vlastnosti → Konfigurace → Automatická konfigurace).
