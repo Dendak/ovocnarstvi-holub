@@ -90,6 +90,8 @@ Nic rozpracovaného v kódu není, main = produkce je čistá.
 ## Historie
 ### 2026-12-05
 - Etikety: v návodu Rayfilm R0100.0527A, tiskárna ETIKETY, papír A4 (ne A3) a uložení do PDF přes okno tisku, tlačítko „Tisknout / uložit PDF“. Rozložení archu beze změny.
+- Ceník: „Otevřeno červenec–listopad po–pá 14:00–17:00, jindy po domluvě“ (`SEZONA_PRODEJE` v `terminy.js`). Web (Kontakt) a e-shop (osobní odběr) sezónu zatím neuvádějí.
+- Na PC s uživatelem `info` není git identita ani přihlášení do GitHubu: commit šel jen s `-c user.name/user.email`, push neprošel.
 
 ### 2026-11-29
 - Rešerše EET 2.0 (13 agentů s ověřením, klíčové body zkontrolované na eet.gov.cz a psp.cz). Závěry a opravy plánu z 27. 10. jsou v Rozdělaných (EET 2.0), kód beze změny.

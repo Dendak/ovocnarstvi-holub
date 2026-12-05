@@ -14,6 +14,7 @@ export const DNY_ODBERU = [1, 2, 3, 4, 5]    // po–pá
 export const ODBER_OD = 14                   // otevírací doba (osobní odběr) od 14:00
 export const ODBER_DO = 17                   // do 17:00
 export const OTEVIRACI_DOBA = `po–pá ${ODBER_OD}:00–${ODBER_DO}:00`
+export const SEZONA_PRODEJE = 'červenec–listopad' // otevírací doba platí jen v sezóně, mimo ni po domluvě (zatím jen v ceníku)
 // Přibližný čas příjezdu na výběr v pokladně: po čtvrt hodině, poslední čtvrt hodiny před zavřením.
 export const CASY_ODBERU = Array.from({ length: (ODBER_DO - ODBER_OD) * 4 }, (_, i) =>
   `${ODBER_OD + Math.floor(i / 4)}:${String((i % 4) * 15).padStart(2, '0')}`)
