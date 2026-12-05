@@ -91,7 +91,11 @@ Nic rozpracovaného v kódu není, main = produkce je čistá.
 ### 2026-12-05
 - Etikety: v návodu Rayfilm R0100.0527A, tiskárna ETIKETY, papír A4 (ne A3) a uložení do PDF přes okno tisku, tlačítko „Tisknout / uložit PDF“. Rozložení archu beze změny.
 - Ceník: „Otevřeno červenec–listopad po–pá 14:00–17:00, jindy po domluvě“ (`SEZONA_PRODEJE` v `terminy.js`). Web (Kontakt) a e-shop (osobní odběr) sezónu zatím neuvádějí.
-- Na PC s uživatelem `info` není git identita ani přihlášení do GitHubu: commit šel jen s `-c user.name/user.email`, push neprošel.
+- Na PC s uživatelem `info` není git identita (commit jen s `-c user.name/user.email`), do GitHubu se přihlásilo přes Git Credential Manager 5. 12.
+- Tiskárny na tomto PC: má zůstat jen SHARP MX-3640N PCL6 (výchozí, Windows už výchozí tiskárnu sám nemění) a ETIKETY. PS je pryč,
+  „SHARP MX-3640N - WSD“ chce k odebrání správce (Nastavení → Tiskárny a skenery). Zásobníky podle majitele: 1 = A4, 2 = A3, 3 = A5 280 g/m²;
+  tiskárna 5. 12. hlásí Zásobník 3 jako A4 Obyčejný. Na panelu nastavit A5 a Těžký papír 4 (257–300 g/m²), pokud ho zásobník nabídne, jinak A5 z bočního podavače.
+  Ovladač bere zásobníky z tiskárny (Automatická konfigurace, naposledy 5. 11.).
 
 ### 2026-11-29
 - Rešerše EET 2.0 (13 agentů s ověřením, klíčové body zkontrolované na eet.gov.cz a psp.cz). Závěry a opravy plánu z 27. 10. jsou v Rozdělaných (EET 2.0), kód beze změny.
