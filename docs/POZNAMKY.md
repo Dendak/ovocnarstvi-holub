@@ -14,6 +14,11 @@ Na konci každé session: co je hotové, co je rozdělané, co dál.
   (celé: `v=spf1 mx include:_spf.wedos.com include:_spf.vedos.email ~all`). Nastavit v administraci, nebo odpovědět na e-mail Wedosu, ať to doplní.
 - [ ] **Po přesunu vyzkoušet naostro:** zkušební objednávka na vlastní e-mail (přijde potvrzení? v Gmailu „Zobrazit originál“ = SPF a DKIM PASS)
   a první platba od banky po 30. 12. (spáruje se sama? jinak na `nastaveni.php` „Poslední nepřijaté upozornění“).
+- [ ] **Kontrola plateb a večerní přehled běží málokdy.** GitHub spouští `platby.yml` místo každých 10 minut jen 1–8× denně (mezera typicky 5 h,
+  nejdelší 26 h) – je to tak od října, s přesunem to nesouvisí. Platby se kontrolují i při návštěvě e-shopu, ale večerní přehled do telefonu posílá
+  jen tento běh: od 25. 10. do 31. 12. 2026 nebyl ve 30 z 68 večerů mezi 18:05 a 22:00 žádný, takže přehled přijít nemohl.
+  Možnosti: přehled posílat i z `platby.php` (návštěva e-shopu) a obě adresy volat odjinud – Supabase (`pg_cron` + `pg_net`) nebo CRON u Wedosu
+  (v základu nejvýš 3 úlohy, 1× za hodinu; na novou platformu je Wedos podle e-mailu teprve přenese).
 - [ ] **Etikety moštů** (`react-verze/etikety.html`, arch Avery 3475, nasazeno 31. 10.): návrh „Čistá bílá“ z konceptů a poroty.
   Na etiketě je název, zákonný název, složení s podílem, trvanlivost, objem, QR kód na e-shop a Pavel Holub s adresou. Věta o lhůtě po otevření je od 4. 11. pryč.
   SISPO, telefon a e-mail jsou pryč. Názvy a složení jsou v `src/etikety.js` (`PRICHUTE`), podíly v `src/data.js` (`OBSAH.mosty`, stejná čísla tiskne ceník a ukazuje web). Panel hlásí, co ještě chybí.
@@ -98,7 +103,7 @@ Nic rozpracovaného v kódu není, main = produkce je čistá.
 ## Historie
 ### 2027-01-01
 - **Přesun na VEDOS.hosting** (web 20. 12., pošta 30. 12.). Zkontrolováno bez objednávky a bez přihlášení na farmu: stránky, e-shop, „Moje objednávky“,
-  API, přesměrování na https a zákaz `api/data` fungují, kontrola plateb běží po 10 minutách (od 30. 12. bez chyby). Poslední nasazení (7. 12.) bylo před přesunem, nic se neztratilo.
+  API, přesměrování na https a zákaz `api/data` fungují, kontrola plateb běží (od 30. 12. bez chyby, ale jen pár× denně – viz otevřené body). Poslední nasazení (7. 12.) bylo před přesunem, nic se neztratilo.
 - Nasazování přepsáno z FTP na SFTP (`scripts/nasazeni/`, `lftp.sh`), po nahrání se ověří živý web (podle času sestavení, který vrací `api/potvrzeni.php`).
   Dřív by nahrání na starý server prošlo bez chyby. Soubor se nahraje vedle a hotový se přejmenuje; přerušené nasazení dodělá nebo vrátí příští běh.
   `data-serveru.sh` jede přes SFTP z Gitu pro Windows (PHP netřeba, php.exe na PC stejně blokuje zásada řízení aplikací). Vyzkoušeno proti SFTPGo a OpenSSH, i na Windows.

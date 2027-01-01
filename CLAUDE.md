@@ -43,7 +43,7 @@ web přesunut 20. 12. 2026, pošta 30. 12.): LiteSpeed, PHP 8, před webem ochra
 - Zákaznické skupiny (ceny, slevy, adresy): `api/_skupiny.php` (kódy jako sha256) + klient `src/eshop/skupina.js`. Kódy skupin nikdy nepsat v čitelné podobě do repa (je veřejné).
 
 ## Tok objednávky
-`Pokladna.jsx` → POST `api/potvrzeni.php` (server přepočítá cenu, uloží, pošle e-mail farmě a zákazníkovi s QR platbou) → záloha přes formsubmit.co, když server selže → přihlášenému se uloží kopie do Supabase. Platby se párují z notifikací ČS ve schránce `pavel@` (`SCHRANKA_PLATEB`, heslo se zadá v `api/nastaveni.php`; `platby.php`, cron + při návštěvě e-shopu). Skutečný stav objednávky je v serverovém JSON (`stav.php`), ne v Supabase `stav`.
+`Pokladna.jsx` → POST `api/potvrzeni.php` (server přepočítá cenu, uloží, pošle e-mail farmě a zákazníkovi s QR platbou) → záloha přes formsubmit.co, když server selže → přihlášenému se uloží kopie do Supabase. Platby se párují z notifikací ČS ve schránce `pavel@` (`SCHRANKA_PLATEB`, heslo se zadá v `api/nastaveni.php`; `platby.php`: při návštěvě e-shopu a z `platby.yml`, který GitHub spouští jen několikrát denně). Skutečný stav objednávky je v serverovém JSON (`stav.php`), ne v Supabase `stav`.
 Upozornění farmě na telefon (Web Push): `api/_push.php` (`poslat_push()`), odběry zapíná `nastaveni.php` přes `push.php` + `sw.js`; večerní přehled `upozorneni.php`.
 
 ## Nasazení (.github/workflows)
