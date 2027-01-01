@@ -166,7 +166,7 @@ a{color:#2f5a33}
 <?php if ($plna): ?>
 <div class="box">
   <p>Párování plateb: <?= empty($n['heslo_platby']) ? '<span class="err">nenastaveno</span> – chybí heslo ke schránce ' . h(SCHRANKA_PLATEB) : '<span class="ok">zapnuto</span> (' . h(SCHRANKA_PLATEB) . ')' ?></p>
-  <?php if (!empty($stav['kontrola'])): ?><p class="muted">Poslední kontrola schránky: <?= h(date('j. n. Y H:i', (int)$stav['kontrola'])) ?></p><?php endif ?>
+  <?php if (!empty($stav['vysledek']['cas'])): ?><p class="muted">Poslední povedená kontrola schránky: <?= h(date('j. n. Y H:i', strtotime($stav['vysledek']['cas']))) ?></p><?php endif ?>
   <?php if (!empty($stav['chyba'])): ?><p class="err">Poslední chyba: <?= h((string)$stav['chyba']) ?></p><?php endif ?>
   <?php if ($prihlasen && !empty($stav['odmitnuto']['cas'])): ?><p class="muted">Poslední nepřijaté upozornění na platbu (<?= h(date('j. n. Y H:i', strtotime($stav['odmitnuto']['cas']))) ?>): <?= h((string)($stav['odmitnuto']['duvod'] ?? '')) ?></p><?php endif ?>
   <?php if (!$ochrana): ?><p class="err">Chybí ochrana složky s daty (.htaccess) – nezadávejte heslo a ozvěte se správci webu.</p><?php endif ?>

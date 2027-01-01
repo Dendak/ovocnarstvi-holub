@@ -69,6 +69,10 @@ jobs:
           for f in $(find react-verze/dist/api -name '*.php'); do php -l "$f" > /tmp/php-l.txt 2>&1 || { cat /tmp/php-l.txt; chyba=1; }; done
           exit $chyba
 
+      # Kontrola plateb pracuje s penězi zákazníků a PHP se jinde než na GitHubu nezkouší: když zkouška selže, nenasadí se nic.
+      - name: Zkouška kontroly plateb
+        run: bash scripts/ulohy/test.sh
+
       - name: Instalace lftp
         run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp > /dev/null
 

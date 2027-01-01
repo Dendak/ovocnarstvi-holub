@@ -23,7 +23,7 @@ createServer((spojeni) => {
     for (let i = prijato.indexOf('\r\n'); i >= 0; i = prijato.indexOf('\r\n')) {
       const [, tag, prikaz] = /^(\S+) (.*)$/.exec(prijato.slice(0, i))
       prijato = prijato.slice(i + 2)
-      const odpovez = (selze, data = '') => spojeni.write(selze ? `${tag} NO nejde to\r\n` : `${data}${tag} OK hotovo\r\n`)
+      const odpovez = (selze, data = '') => spojeni.write(selze ? `${tag} NO nejde to\r\n` : `${data}${tag} OK hotovo\r\n`, 'latin1')
       if (prikaz.startsWith('LOGIN ')) {
         rezim = /"([^"]*)"$/.exec(prikaz)[1]
         odpovez(rezim === 'spatne-heslo')
@@ -35,8 +35,8 @@ createServer((spojeni) => {
       else if (prikaz.startsWith('UID SEARCH ')) odpovez(rezim === 'nejde-hledat', `* SEARCH${najit(prikaz).map((n) => ` ${n}`).join('')}\r\n`)
       else if (prikaz.startsWith('UID FETCH ')) {
         const cislo = Number(prikaz.split(' ')[2])
-        const zprava = readFileSync(`${slozka}/${cislo}.eml`, 'utf8').replace(/\r?\n/g, '\r\n')
-        odpovez(rezim === 'nejde-stahnout', `* 1 FETCH (UID ${cislo} BODY[] {${Buffer.byteLength(zprava)}}\r\n${zprava})\r\n`)
+        const zprava = readFileSync(`${slozka}/${cislo}.eml`, 'latin1').replace(/\r?\n/g, '\r\n') // latin1 = bajty beze změny
+        odpovez(rezim === 'nejde-stahnout', `* 1 FETCH (UID ${cislo} BODY[] {${zprava.length}}\r\n${zprava})\r\n`)
       } else return spojeni.end()
     }
   })

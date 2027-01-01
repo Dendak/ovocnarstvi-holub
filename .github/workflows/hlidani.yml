@@ -4,7 +4,7 @@ name: Hlídání úloh na serveru
 # Tady se jen zvenku hlídá, že opravdu běží a že server přečte schránku s platbami. Když ne, běh skončí chybou – GitHub
 # o ní pošle e-mail tomu, kdo naposledy měnil rozvrh – a úlohy se aspoň jednou spustí odsud.
 # Je to pojistka, ne rychlý poplach: GitHub rozvrh spouští jen několikrát denně, mezera bývá i přes 20 hodin.
-# Nečitelnou schránku ohlásí farmě po hodině sám server (platby.php).
+# Když se kontrola plateb hodinu nedaří, napíše farmě sám server (platby.php).
 # Po 60 dnech bez změny v repu GitHub rozvrh vypne (pošle e-mail, pak v Actions znovu zapnout); úlohy na hostingu běží dál.
 on:
   schedule:
@@ -32,5 +32,5 @@ jobs:
       - name: Náhradní spuštění odsud
         if: failure()
         run: |
-          curl -sS --max-time 90 https://ovoce-holub.cz/api/platby.php; echo
+          curl -sS --max-time 90 https://ovoce-holub.cz/api/platby.php || true; echo
           curl -sS --max-time 90 https://ovoce-holub.cz/api/upozorneni.php; echo

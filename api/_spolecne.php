@@ -87,9 +87,10 @@ function zapsat_soubor(string $cesta, string $obsah): bool {
 }
 
 // $hezky = false u velkých pomocných souborů (trasy, adresy), které nikdo nečte očima.
-// Vrací false, když se soubor nepodařilo uložit (původní obsah pak zůstává).
+// Vrací false, když se soubor nepodařilo uložit (původní obsah pak zůstává). Poškozený znak (třeba z cizího e-mailu)
+// uložení nezastaví, jen se nahradí.
 function ulozit_json(string $soubor, $data, bool $hezky = true): bool {
-  $json = json_encode($data, JSON_UNESCAPED_UNICODE | ($hezky ? JSON_PRETTY_PRINT : 0));
+  $json = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | ($hezky ? JSON_PRETTY_PRINT : 0));
   if ($json !== false && zapsat_soubor(data_cesta($soubor), $json)) return true;
   error_log("ovoce-holub: soubor data/$soubor se nepodařilo uložit");
   return false;
@@ -781,7 +782,7 @@ function objednavka_platby(array $p): ?string {
   return null;
 }
 
-// Nezaplacené objednávky převodem (posledních 60 dní) s přesně touto částkou – pro platby bez VS.
+// Nezaplacené objednávky převodem (posledních 60 dní) s přesně touto částkou – pro platby bez použitelného VS.
 function objednavky_s_castkou(float $castka): array {
   $od = date('c', strtotime('-60 days'));
   $out = [];
@@ -798,17 +799,25 @@ function otisk_platby(array $p): string {
   return sha1(($p['datum'] ?? '') . '|' . ($p['vs'] ?? '') . '|' . ($p['castka'] ?? '') . '|' . ($p['protiucet'] ?? ''));
 }
 
-// Zapamatuje si vyřízené upozornění. Musí se uložit dřív, než se o něm pošle e-mail – jinak by chodil při každé kontrole znovu.
+// Chyba, která může přejít sama (plný disk, pošta): zpráva počká na příští kontrolu. Po jiné chybě se odloží, viz platby.php.
+class DocasnaChyba extends RuntimeException {}
+
+// Zapamatuje si vyřízené upozornění, kdyby přišlo nebo se četlo znovu.
 function oznacit_vyrizene(string $otisk, array &$stav): void {
   $novy = ['zpracovane' => array_slice([...($stav['zpracovane'] ?? []), $otisk], -500)] + $stav;
-  if (!ulozit_json('stav.json', $novy)) throw new RuntimeException('Stav párování plateb nejde uložit');
+  if (!ulozit_json('stav.json', $novy)) throw new DocasnaChyba('Stav párování plateb nejde uložit');
   $stav = $novy;
+}
+
+// E-mail o platbě, která není připsaná: farma se o ní jinak nedozví, proto zpráva není vyřízená, dokud neodejde.
+function ohlasit_farme(string $predmet, string $text, string $html): void {
+  if (!poslat_email(ODESILATEL, $predmet, $text, $html, null, false)) throw new DocasnaChyba('E-mail farmě nejde odeslat');
 }
 
 // Zpracuje jednu zprávu ze schránky: ověřené upozornění ČS na příchozí platbu připíše k objednávce
 // a pošle potvrzení; neověřené jen zapíše do logu a ohlásí farmě. $stav = stav párování (stav.json).
-// Pořadí je připsat → označit jako vyřízené → poslat e-maily: běh může kdykoli skončit (restart, výpadek) a příští
-// kontrola ho dokončí, platba se ani neztratí, ani nepřipíše dvakrát.
+// Běh může kdykoli skončit (restart, výpadek) a příští kontrola ho dokončí. Aby se platba neztratila ani nepřipsala
+// dvakrát, je pořadí: připsat → označit jako vyřízené → e-maily. Co se nepřipíše, se označí až po e-mailu farmě.
 function zpracovat_zpravu_banky(string $raw, array &$stav, array &$vysledek): void {
   $text = text_zpravy($raw, false);
   $p = platba_z_upozorneni($text);
@@ -824,19 +833,24 @@ function zpracovat_zpravu_banky(string $raw, array &$stav, array &$vysledek): vo
     // Vypadá jako upozornění na platbu, ale nepřišlo přímo od banky: nic nepřipsat, jen dát farmě vědět (jednou).
     $klic = 'x' . sha1($p['datum'] . '|' . $p['vs'] . '|' . $p['castka'] . '|' . $p['zprava']);
     if (in_array($klic, $stav['zpracovane'] ?? [], true) || ($vysledek['neovereno'] ?? 0) >= 5) return;
-    oznacit_vyrizene($klic, $stav);
     $vysledek['neovereno'] = ($vysledek['neovereno'] ?? 0) + 1;
     $castka = kc((int)round($p['castka']));
-    poslat_email(ODESILATEL, "NEOVĚŘENÉ upozornění na platbu $castka",
+    ohlasit_farme("NEOVĚŘENÉ upozornění na platbu $castka",
       "Do schránky přišla zpráva, která vypadá jako upozornění České spořitelny na platbu $castka (VS {$p['vs']}), ale nepřišla přímo od banky ($duvod).\n"
       . "Platba NEBYLA připsána k žádné objednávce. Zkontrolujte ji v internetovém bankovnictví.\n",
       email_html('Neověřené upozornění na platbu', '<p>Do schránky přišla zpráva, která vypadá jako upozornění České spořitelny na platbu <b>' . h($castka) . '</b> (VS ' . h($p['vs']) . '), ale nepřišla přímo od banky (' . h($duvod) . ').</p>'
-        . '<p><b>Platba nebyla připsána k žádné objednávce.</b> Zkontrolujte ji v internetovém bankovnictví.</p>'), null, false);
+        . '<p><b>Platba nebyla připsána k žádné objednávce.</b> Zkontrolujte ji v internetovém bankovnictví.</p>'));
     poslat_push("⚠ Neověřená platba $castka", "Nepřišla přímo od banky – nepřipsáno, zkontrolujte v bankovnictví.", 'rozvoz.php');
+    oznacit_vyrizene($klic, $stav);
     return;
   }
   $vysledek['z_banky'] = ($vysledek['z_banky'] ?? 0) + 1;
-  if (!$p) return;
+  if (!$p) {
+    // Jiná pošta z banky se přeskočí. Kdyby ale banka změnila podobu upozornění, nesmí platby začít potichu mizet.
+    // (Bez přepínače /u, ať to pozná i text s poškozeným znakem.)
+    if (preg_match('/p(?:ř|Ř|r)(?:í|Í|i)choz/i', $text) && !preg_match('/Směr platby:\s*odchoz/i', $text)) throw new RuntimeException('upozornění na příchozí platbu má neznámou podobu');
+    return;
+  }
 
   $otisk = otisk_platby($p);
   if (in_array($otisk, $stav['zpracovane'] ?? [], true)) return;
@@ -844,23 +858,25 @@ function zpracovat_zpravu_banky(string $raw, array &$stav, array &$vysledek): vo
   $castka = kc((int)round($p['castka']));
   $vs = objednavka_platby($p);
   if ($vs === null) {
-    oznacit_vyrizene($otisk, $stav);
     if (preg_match('/^\d{9,10}$/', $p['vs'])) {
-      poslat_email(ODESILATEL, "NESPÁROVANÁ PLATBA $castka | VS {$p['vs']}",
+      ohlasit_farme("NESPÁROVANÁ PLATBA $castka | VS {$p['vs']}",
         "Přišla platba $castka s VS {$p['vs']}, ale žádná objednávka s tímto VS není uložená.\n"
         . "Protiúčet: {$p['protiucet']}\nZpráva: {$p['zprava']}\nDatum: {$p['datum']}\n",
         email_html('Nespárovaná platba', '<p>Přišla platba <b>' . h($castka) . '</b> s VS <b>' . h($p['vs']) . '</b>, ale žádná objednávka s tímto VS není uložená.</p>'
-          . '<p>Protiúčet: ' . h($p['protiucet']) . '<br>Zpráva: ' . h($p['zprava']) . '<br>Datum: ' . h($p['datum']) . '</p>'), null, false);
+          . '<p>Protiúčet: ' . h($p['protiucet']) . '<br>Zpráva: ' . h($p['zprava']) . '<br>Datum: ' . h($p['datum']) . '</p>'));
       poslat_push("⚠ Nespárovaná platba $castka", "VS {$p['vs']} – žádná objednávka s tímto VS.", 'rozvoz.php');
-    } elseif ($p['vs'] === '' && count($kandidati = objednavky_s_castkou($p['castka'])) === 1) {
-      // Platba bez VS, ale částka přesně sedí na jedinou nezaplacenou objednávku: nepřipsat, jen upozornit.
-      poslat_email(ODESILATEL, "MOŽNÁ PLATBA ZA {$kandidati[0]} | $castka bez VS",
-        "Přišla platba $castka bez variabilního symbolu. Částkou odpovídá nezaplacené objednávce {$kandidati[0]}.\n"
+    } elseif ($kandidati = objednavky_s_castkou($p['castka'])) {
+      // Bez VS nebo s VS jiné délky (překlep), ale částka přesně sedí na nezaplacenou objednávku: nepřipsat, jen upozornit.
+      $za = implode(' nebo ', $kandidati);
+      $sVs = $p['vs'] === '' ? 'bez VS' : "s VS {$p['vs']}";
+      ohlasit_farme("MOŽNÁ PLATBA ZA $za | $castka $sVs",
+        "Přišla platba $castka $sVs. Částkou odpovídá nezaplacené objednávce $za.\n"
         . "Zkontrolujte ji prosím – automaticky připsaná není.\nProtiúčet: {$p['protiucet']}\nZpráva: {$p['zprava']}\nDatum: {$p['datum']}\n",
-        email_html('Možná platba za ' . $kandidati[0], '<p>Přišla platba <b>' . h($castka) . '</b> bez variabilního symbolu. Částkou odpovídá nezaplacené objednávce <b>' . h($kandidati[0]) . '</b>.</p>'
-          . '<p>Zkontrolujte ji prosím – automaticky připsaná není.<br>Protiúčet: ' . h($p['protiucet']) . '<br>Zpráva: ' . h($p['zprava']) . '<br>Datum: ' . h($p['datum']) . '</p>'), null, false);
-      poslat_push("Možná platba za {$kandidati[0]}", "$castka bez VS – zkontrolujte, automaticky připsaná není.", 'rozvoz.php');
+        email_html("Možná platba za $za", '<p>Přišla platba <b>' . h($castka) . '</b> ' . h($sVs) . '. Částkou odpovídá nezaplacené objednávce <b>' . h($za) . '</b>.</p>'
+          . '<p>Zkontrolujte ji prosím – automaticky připsaná není.<br>Protiúčet: ' . h($p['protiucet']) . '<br>Zpráva: ' . h($p['zprava']) . '<br>Datum: ' . h($p['datum']) . '</p>'));
+      poslat_push("Možná platba za $za", "$castka $sVs – zkontrolujte, automaticky připsaná není.", 'rozvoz.php');
     }
+    oznacit_vyrizene($otisk, $stav);
     return;
   }
 

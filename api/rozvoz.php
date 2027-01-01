@@ -852,8 +852,8 @@ $karta = function (array $o) use ($platba, $tlacitko, $zaplaceno, $cil, $dorucen
 
 // main.siroky: na počítači přes celou šířku (mapa vedle karet, karty v tolika sloupcích, kolik se vejde); na telefonu beze změny.
 $obsah = hlavicka_farmy('Objednávky') . '<main class="siroky">' . $hlaseniHtml;
-// Ruční kontrola plateb (jinak ji spouští cron a návštěvy e-shopu, nejvýš jednou za 3 minuty). Po spárování se stránka obnoví.
-$kontrola = (int)(nacist_json('stav.json', [])['kontrola'] ?? 0);
+// Ruční kontrola plateb (jinak ji každých 5 minut spouští CRON hostingu). Po spárování se stránka obnoví.
+$kontrola = strtotime((string)(nacist_json('stav.json', [])['vysledek']['cas'] ?? '')); // poslední, která se povedla
 $kontrolaPlateb = '<p class="kontrola"><button type="button" class="btn" id="platby">Zkontrolovat platby</button> <span class="muted" id="platby-stav" role="status">'
   . ($kontrola ? 'Poslední kontrola ' . h(date('j. n. H:i', $kontrola)) : '') . '</span></p>'
   . '<script>document.getElementById("platby").onclick=async e=>{const b=e.currentTarget,s=document.getElementById("platby-stav");b.disabled=true;s.textContent="Kontroluji…";'
