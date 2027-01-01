@@ -150,7 +150,7 @@ function poslat_push(string $nadpis, string $text, string $url = 'rozvoz.php', s
 }
 
 // Večerní přehled na zítra (jednou denně 5 minut po uzávěrce objednávek, obvykle v 18:05, nejpozději do 22:00).
-// Volá upozorneni.php (GitHub Actions každých 10 min). Uzávěrka i její výjimky jsou v _cenik.php z terminy.js.
+// Volá upozorneni.php (CRON hostingu každých 5 min). Uzávěrka i její výjimky jsou v _cenik.php z terminy.js.
 function push_vecerni_prehled(): string {
   $ted = time();
   $cenik = is_file(__DIR__ . '/_cenik.php') ? include __DIR__ . '/_cenik.php' : null;

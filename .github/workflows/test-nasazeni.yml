@@ -1,7 +1,8 @@
-name: Zkouška nasazování (umělý server)
+name: Zkouška nasazování a úloh (umělý server)
 
 # Vyzkouší scripts/nasazeni, scripts/kontrola-serveru a scripts/data-serveru.sh proti skutečnému serveru SFTP,
-# který běží jen na stroji GitHubu s vymyšlenými daty, a zkontroluje syntaxi PHP. Produkce ani přístupové údaje se nepoužívají.
+# který běží jen na stroji GitHubu s vymyšlenými daty, a zkontroluje syntaxi PHP. Kontrolu plateb a hlídání úloh zkouší s umělou
+# poštovní schránkou (scripts/ulohy). Produkce ani přístupové údaje se nepoužívají.
 on:
   push:
     paths: ['scripts/**', 'api/**', '.github/workflows/test-nasazeni.yml']
@@ -41,3 +42,13 @@ jobs:
       - name: Zkouška
         shell: bash
         run: bash scripts/nasazeni/test.sh ${{ matrix.zkouska }}
+
+  ulohy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Kontrola plateb, večerní přehled a jejich hlídání
+        run: bash scripts/ulohy/test.sh

@@ -95,6 +95,12 @@ function ulozit_json(string $soubor, $data, bool $hezky = true): bool {
   return false;
 }
 
+// Spustil skript CRON hostingu (přímo přes PHP)? Požadavek z webu má vždycky vyplněnou metodu.
+function z_cronu(): bool { return !isset($_SERVER['REQUEST_METHOD']); }
+
+// Značka „úloha z CRONu běžela“ – čas změny souboru, čte ho ulohy.php. Volání z webu ji nemění.
+function oznacit_beh(string $uloha): void { if (z_cronu()) @touch(data_cesta("cron-$uloha.txt")); }
+
 // Řetězec z $_GET / $_POST; pole (?t[]=…) a jiné typy → ''.
 function retezec($v): string { return is_string($v) ? $v : ''; }
 
