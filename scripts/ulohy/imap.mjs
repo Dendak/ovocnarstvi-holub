@@ -1,11 +1,18 @@
-// Umělá poštovní schránka pro test.sh: z protokolu IMAP umí jen to, co používá api/platby.php, a je v ní jedna zpráva „od banky“.
-// Jak se zachová, určuje heslo, se kterým se skript přihlásí. Příkazy po přihlášení zapisuje do souboru.
-import { appendFileSync } from 'node:fs'
+// Umělá poštovní schránka pro test.sh: z protokolu IMAP umí jen to, co používá api/platby.php. Zprávy jsou soubory
+// <číslo>.eml ve složce, příkazy po přihlášení zapisuje do prikazy.log. Jak se zachová, určuje heslo, se kterým se skript přihlásí.
+import { appendFileSync, readdirSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 
-const [port, zaznam] = process.argv.slice(2)
-const UID = 7
-const ZPRAVA = ['From: Banka <info@csas.cz>', 'Subject: Zkouska', 'Content-Type: text/plain', '', 'Zprava, ve ktere neni platba.', ''].join('\r\n')
+const [port, slozka] = process.argv.slice(2)
+const cisla = () => readdirSync(slozka).filter((f) => f.endsWith('.eml')).map((f) => parseInt(f, 10)).sort((a, b) => a - b)
+
+// „UID 8:*“ vrátí i poslední zprávu s nižším číslem – tak to dělají skutečné servery (RFC 3501).
+function najit(prikaz) {
+  const vse = cisla()
+  const od = Number(/ UID (\d+):\*/.exec(prikaz)?.[1] ?? 0)
+  const nove = vse.filter((n) => n >= od)
+  return nove.length ? nove : vse.slice(-1)
+}
 
 createServer((spojeni) => {
   let prijato = '', rezim = ''
@@ -22,12 +29,15 @@ createServer((spojeni) => {
         odpovez(rezim === 'spatne-heslo')
         continue
       }
-      appendFileSync(zaznam, `${prikaz}\n`)
+      appendFileSync(`${slozka}/prikazy.log`, `${prikaz}\n`)
       if (rezim === 'spojeni-spadne') return spojeni.destroy()
       if (prikaz.startsWith('SELECT ')) odpovez(rezim === 'nejde-otevrit', '* OK [UIDVALIDITY 1] platne\r\n')
-      else if (prikaz.startsWith('UID SEARCH ')) odpovez(rezim === 'nejde-hledat', rezim === 'prazdna' ? '* SEARCH\r\n' : `* SEARCH ${UID}\r\n`)
-      else if (prikaz.startsWith('UID FETCH ')) odpovez(rezim === 'nejde-stahnout', `* 1 FETCH (UID ${UID} BODY[] {${ZPRAVA.length}}\r\n${ZPRAVA})\r\n`)
-      else return spojeni.end()
+      else if (prikaz.startsWith('UID SEARCH ')) odpovez(rezim === 'nejde-hledat', `* SEARCH${najit(prikaz).map((n) => ` ${n}`).join('')}\r\n`)
+      else if (prikaz.startsWith('UID FETCH ')) {
+        const cislo = Number(prikaz.split(' ')[2])
+        const zprava = readFileSync(`${slozka}/${cislo}.eml`, 'utf8').replace(/\r?\n/g, '\r\n')
+        odpovez(rezim === 'nejde-stahnout', `* 1 FETCH (UID ${cislo} BODY[] {${Buffer.byteLength(zprava)}}\r\n${zprava})\r\n`)
+      } else return spojeni.end()
     }
   })
 }).listen(Number(port), '127.0.0.1')

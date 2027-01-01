@@ -793,8 +793,22 @@ function objednavky_s_castkou(float $castka): array {
   return $out;
 }
 
+// Otisk platby – stejné upozornění může dorazit nebo se číst dvakrát.
+function otisk_platby(array $p): string {
+  return sha1(($p['datum'] ?? '') . '|' . ($p['vs'] ?? '') . '|' . ($p['castka'] ?? '') . '|' . ($p['protiucet'] ?? ''));
+}
+
+// Zapamatuje si vyřízené upozornění. Musí se uložit dřív, než se o něm pošle e-mail – jinak by chodil při každé kontrole znovu.
+function oznacit_vyrizene(string $otisk, array &$stav): void {
+  $novy = ['zpracovane' => array_slice([...($stav['zpracovane'] ?? []), $otisk], -500)] + $stav;
+  if (!ulozit_json('stav.json', $novy)) throw new RuntimeException('Stav párování plateb nejde uložit');
+  $stav = $novy;
+}
+
 // Zpracuje jednu zprávu ze schránky: ověřené upozornění ČS na příchozí platbu připíše k objednávce
 // a pošle potvrzení; neověřené jen zapíše do logu a ohlásí farmě. $stav = stav párování (stav.json).
+// Pořadí je připsat → označit jako vyřízené → poslat e-maily: běh může kdykoli skončit (restart, výpadek) a příští
+// kontrola ho dokončí, platba se ani neztratí, ani nepřipíše dvakrát.
 function zpracovat_zpravu_banky(string $raw, array &$stav, array &$vysledek): void {
   $text = text_zpravy($raw, false);
   $p = platba_z_upozorneni($text);
@@ -810,8 +824,7 @@ function zpracovat_zpravu_banky(string $raw, array &$stav, array &$vysledek): vo
     // Vypadá jako upozornění na platbu, ale nepřišlo přímo od banky: nic nepřipsat, jen dát farmě vědět (jednou).
     $klic = 'x' . sha1($p['datum'] . '|' . $p['vs'] . '|' . $p['castka'] . '|' . $p['zprava']);
     if (in_array($klic, $stav['zpracovane'] ?? [], true) || ($vysledek['neovereno'] ?? 0) >= 5) return;
-    $stav['zpracovane'][] = $klic;
-    $stav['zpracovane'] = array_slice($stav['zpracovane'], -500);
+    oznacit_vyrizene($klic, $stav);
     $vysledek['neovereno'] = ($vysledek['neovereno'] ?? 0) + 1;
     $castka = kc((int)round($p['castka']));
     poslat_email(ODESILATEL, "NEOVĚŘENÉ upozornění na platbu $castka",
@@ -825,16 +838,13 @@ function zpracovat_zpravu_banky(string $raw, array &$stav, array &$vysledek): vo
   $vysledek['z_banky'] = ($vysledek['z_banky'] ?? 0) + 1;
   if (!$p) return;
 
-  // Stejné upozornění může dorazit dvakrát.
-  $klic = sha1($p['datum'] . '|' . $p['vs'] . '|' . $p['castka'] . '|' . $p['protiucet']);
-  if (in_array($klic, $stav['zpracovane'] ?? [], true)) return;
-  $stav['zpracovane'][] = $klic;
-  $stav['zpracovane'] = array_slice($stav['zpracovane'], -500);
-  ulozit_json('stav.json', $stav);
+  $otisk = otisk_platby($p);
+  if (in_array($otisk, $stav['zpracovane'] ?? [], true)) return;
 
   $castka = kc((int)round($p['castka']));
   $vs = objednavka_platby($p);
   if ($vs === null) {
+    oznacit_vyrizene($otisk, $stav);
     if (preg_match('/^\d{9,10}$/', $p['vs'])) {
       poslat_email(ODESILATEL, "NESPÁROVANÁ PLATBA $castka | VS {$p['vs']}",
         "Přišla platba $castka s VS {$p['vs']}, ale žádná objednávka s tímto VS není uložená.\n"
@@ -854,13 +864,16 @@ function zpracovat_zpravu_banky(string $raw, array &$stav, array &$vysledek): vo
     return;
   }
 
-  $bylo = 0.0; $upozorneni = [];
-  $o = zmenit_objednavku($vs, function (array &$o) use ($p, $castka, &$bylo, &$upozorneni) {
-    $bylo = (float)$o['zaplaceno'];
+  $bylo = 0.0; $upozorneni = []; $uzPripsana = false;
+  $o = zmenit_objednavku($vs, function (array &$o) use ($p, $castka, $otisk, &$bylo, &$upozorneni, &$uzPripsana) {
+    // Platba už u objednávky je: minulý běh skončil dřív, než si to zapsal, nebo se ztratil stav.json.
+    $platby = is_array($o['platby'] ?? null) ? $o['platby'] : [];
+    if ($uzPripsana = in_array($otisk, array_map('otisk_platby', $platby), true)) return;
+    $bylo = (float)($o['zaplaceno'] ?? 0);
     // Objednávka „platba na místě“ zaplacená přes QR u auta: cílová částka je celková cena.
     $cil = cil_platby($o);
     $o['zaplaceno'] = $bylo + $p['castka'];
-    $o['platby'][] = $p;
+    $o['platby'] = [...$platby, $p];
     if (!empty($o['zruseno'])) $upozorneni[] = "Platba $castka přišla na stornovanou objednávku – vrátit";
     elseif (!empty($o['zaplaceno_hotove'])) $upozorneni[] = "Zaplaceno na místě a přišel i převod $castka – zkontrolovat, případně vrátit";
     elseif ($cil > 0 && $bylo + 0.001 >= $cil) $upozorneni[] = "Dvojí platba – převod $castka navíc, vrátit";
@@ -868,7 +881,9 @@ function zpracovat_zpravu_banky(string $raw, array &$stav, array &$vysledek): vo
     if ($upozorneni) $o['upozorneni'] = array_values(array_merge($o['upozorneni'] ?? [], $upozorneni));
     $o = vystavit_doklad($o);
   });
-  if (!$o) return;
+  if (!$o) throw new RuntimeException("platbu nejde připsat k objednávce $vs");
+  oznacit_vyrizene($otisk, $stav);
+  if ($uzPripsana) return;
   $vysledek['sparovano'] = ($vysledek['sparovano'] ?? 0) + 1;
   $cil = cil_platby($o);
   $celkem = kc((int)round($o['zaplaceno']));
