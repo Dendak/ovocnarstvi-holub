@@ -96,10 +96,14 @@ Nic rozpracovaného v kódu není, main = produkce je čistá.
 ### 2027-01-01
 - **Kontrola plateb a večerní přehled běží z CRONu hostingu** každých 5 minut (administrace → Zobrazit celé menu → Plánované úlohy, typ „PHP skript“: `api/platby.php`, `api/upozorneni.php`;
   výsledek posledního běhu je vidět po novém načtení celé stránky). Předtím je spouštěl jen GitHub (`platby.yml`), místo každých 10 minut 1–8× denně.
-  `platby.yml` nahradil `hlidani.yml`: každé 3 hodiny se zeptá `api/ulohy.php`, a když úloha nebo čtení schránky stojí déle než hodinu, běh selže (GitHub pošle e-mail) a úlohy se spustí odsud.
-  `platby.php`: neúspěch se už neschová (dřív `ok:true` při dotazu do 3 minut po chybě), nestažená zpráva z banky se nepřeskočí a po změně schránky se nikdy neprochází celá historie, jen 7 dní.
-  Zkouška s umělou schránkou: `scripts/ulohy/test.sh` (na GitHubu).
+  `platby.yml` nahradil `hlidani.yml`: zeptá se `api/ulohy.php`, a když úloha nebo kontrola plateb stojí déle než hodinu, běh selže (GitHub pošle e-mail) a úlohy se spustí odsud.
+  GitHub ho ale spouští jen několikrát denně (mezery i přes 20 hodin), proto delší výpadek kontroly plateb hlásí farmě e-mailem i sám server.
   Přehled zatím nemá komu chodit: na serveru není `push.json`, upozornění si nezapnul žádný telefon (viz „Upozornění na telefonu“ výš).
+- **Kontrola plateb přepsaná tak, aby se platba neztratila ani nepřipsala dvakrát**, i když server uprostřed spadne: připsat → označit jako vyřízené → e-mail; co se nepřipíše, se označí až po e-mailu farmě.
+  Dřív mohla platba potichu zmizet při pádu PHP, u poškozené objednávky, po změně podoby upozornění banky, nebo bez použitelného VS, když částka seděla na víc objednávek. Teď o tom vždycky přijde e-mail.
+  Chyba se neschová (dřív `ok:true` při dotazu do 3 minut po ní), nestažená zpráva se nepřeskočí, zprávu, na které PHP třikrát spadne, server odloží a ohlásí. Po změně schránky se čte 7 dní zpět
+  (po delším výpadku od poslední povedené kontroly), nikdy celá historie. `platby.php?znovu=1` po přihlášení k objednávkám projde posledních 7 dní znovu, už připsané platby nezdvojí.
+  Zkouška `scripts/ulohy/test.sh` má umělou schránku a zprávy podepsané jako od banky (DKIM). Běží jen na GitHubu, i před každým nasazením: když selže, nenasadí se nic.
 - **Nasazování na nový server funguje** (první nasazení přes SFTP 1. 1. večer, web i mapa). Přístup je v secrets `SFTP_*` obou rep a v `.env` na PC Denise.
   Kontrola serveru: PHP 8.5.14 (záplatované), PHP vidí skutečnou adresu návštěvníka (limity platí pro každého zvlášť, `DUVERYHODNE_PROXY` netřeba), `.htaccess` Wedos nezměnil, webshell nic.
   Wedos si na serveru zakládá vlastní soubory: `.vedos-404.php`, `.vedos-html-prvni`, prázdné `.vedos-pristup` a `api/data/objednavky/.htaccess` (jen navíc zakazuje objednávky z webu). Nechat být, kontrola je zná.

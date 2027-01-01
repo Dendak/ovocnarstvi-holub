@@ -35,7 +35,7 @@ web přesunut 20. 12. 2026, pošta 30. 12.): LiteSpeed, PHP 8, před webem ochra
 - `npm ci`, `npm run dev`, `npm run build`, `npm run lint`
 - Nové fotky: `node scripts/zmensit-fotky.mjs` (vyžaduje Chrome, env `CHROME`). Bez náhledů build **schválně spadne**.
 - Build Wedos: `DEPLOY_TARGET=wedos npm run build` (base `/`). Bez proměnné je base `/ovocnarstvi-holub/` (zbytek po GitHub Pages).
-- PHP na PC Denise **nespouštět** (blokuje ho Smart App Control a vyskočí hlášení Windows). Zkouší se na GitHubu: push do větve spustí `test-nasazeni.yml`.
+- PHP na PC Denise **nespouštět** (blokuje ho Smart App Control a vyskočí hlášení Windows). Zkouší se na GitHubu: push do větve spustí `test-nasazeni.yml`, před nasazením z `main` proběhne zkouška plateb sama.
 
 ## Ceny, termíny, skupiny — kde měnit
 - Ceny a produkty **jen** v `react-verze/src/eshop/katalog.js` (`DRUHY_OVOCE`, mošty z `OBSAH.mosty`).
@@ -46,11 +46,12 @@ web přesunut 20. 12. 2026, pošta 30. 12.): LiteSpeed, PHP 8, před webem ochra
 ## Tok objednávky
 `Pokladna.jsx` → POST `api/potvrzeni.php` (server přepočítá cenu, uloží, pošle e-mail farmě a zákazníkovi s QR platbou) → záloha přes formsubmit.co, když server selže → přihlášenému se uloží kopie do Supabase. Platby se párují z notifikací ČS ve schránce `pavel@` (`SCHRANKA_PLATEB`, heslo se zadá v `api/nastaveni.php`; čte ji `platby.php`). Skutečný stav objednávky je v serverovém JSON (`stav.php`), ne v Supabase `stav`.
 Upozornění farmě na telefon (Web Push): `api/_push.php` (`poslat_push()`), odběry zapíná `nastaveni.php` přes `push.php` + `sw.js`; večerní přehled `upozorneni.php`.
-Pravidelné úlohy: `platby.php` a `upozorneni.php` spouští CRON hostingu každých 5 minut (client.vedos.hosting → Plánované úlohy, typ „PHP skript“);
-`platby.php` navíc návštěva e-shopu. Že běží a jde číst schránka, hlídá zvenku `hlidani.yml` přes `api/ulohy.php` (503 = něco stojí déle než hodinu → GitHub pošle e-mail).
+Pravidelné úlohy: `platby.php` a `upozorneni.php` spouští CRON hostingu každých 5 minut (client.vedos.hosting → Plánované úlohy, typ „PHP skript“).
+Když se kontrola plateb 15 minut nedaří, zkouší ji i návštěvy e-shopu, po hodině to server napíše farmě. E-mail „PLATBA K RUČNÍ KONTROLE“ = zpráva z banky, kterou server neumí zpracovat.
+Jestli úlohy běží, hlídá zvenku `hlidani.yml` přes `api/ulohy.php` (503 = něco stojí déle než hodinu → GitHub pošle e-mail). Je to jen pojistka: GitHub rozvrh spouští několikrát denně, ne každou hodinu.
 
 ## Nasazení (.github/workflows)
-- `deploy-wedos.yml` — **produkce**: build + kopie `img`, robots, sitemap, `.htaccess` → SFTP na VEDOS.hosting → ověření, že živý web ukazuje novou verzi.
+- `deploy-wedos.yml` — **produkce**: build + kopie `img`, robots, sitemap, `.htaccess` → zkouška kontroly plateb (`scripts/ulohy/test.sh`; když selže, nenasadí se nic) → SFTP na VEDOS.hosting → ověření, že živý web ukazuje novou verzi.
   Skripty `scripts/nasazeni/` (co nahrát) a `scripts/kontrola-serveru/lftp.sh` (spojení, klíč serveru v `known_hosts`). Nahrají se jen změněné soubory
   podle `.ftp-deploy-sync-state.json` na serveru, smaže se jen to, co dřív nahrálo nasazení. `api/data` se kromě `.htaccess` nikdy nedotkne.
 - Přístup: secrets `SFTP_USERNAME`, `SFTP_PASSWORD` (případně proměnná `SFTP_SLOZKA`, když skript složku webu nenajde sám). Zakládá se na
