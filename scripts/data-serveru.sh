@@ -82,7 +82,12 @@ if [ "${1:-}" = nastavit ]; then
   [ -n "$JMENO" ] && [ -n "$HESLO" ] || chyba "Chybí jméno nebo heslo – nic jsem neuložil."
   case "$JMENO" in *[!A-Za-z0-9._@+-]*) chyba "Jméno obsahuje neobvyklý znak – nic jsem neuložil." ;; esac
   echo "Zkouším přihlášení…"
-  kod=0; najit_data || kod=$?
+  # Nové heslo začne na serveru platit až do 2 minut od nastavení, proto ho při odmítnutí ještě chvíli zkouší.
+  pokus=1
+  while kod=0; najit_data || kod=$?; [ "$kod" = 1 ] && [ "$pokus" -lt 4 ] && [[ "$(duvod)" == *"odmítl jméno"* ]]; do
+    [ "$pokus" -gt 1 ] || echo "Server heslo zatím nebere. Nové začne platit až do 2 minut, zkouším to dál – nechte okno otevřené…"
+    sleep "${SFTP_CEKANI:-45}"; pokus=$((pokus + 1))
+  done
   case "$kod" in
     0) ;;
     2) chyba "Přihlášení funguje, ale nenašel jsem složku api/data. Účet asi vidí jen jinou část hostingu – nic jsem neuložil." ;;

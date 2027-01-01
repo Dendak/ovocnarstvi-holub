@@ -5,10 +5,13 @@ Na konci každé session: co je hotové, co je rozdělané, co dál.
 
 ## Rozdělané / další kroky
 - [ ] **Přístup SFTP k novému hostingu** (web je od 20. 12. 2026 na VEDOS.hosting, staré FTP vede na původní server). Zbývá:
-  1. Na https://client.vedos.hosting u webu ovoce-holub.cz založit přístup SFTP (jméno a heslo, bez omezení platnosti, pro celý web).
+  1. Na https://client.vedos.hosting → „Nahrát soubory / SFTP“: účet pro celý web už existuje, chybí mu jen heslo → „Generovat“
+     (rovnou ho nastaví, ukáže jen jednou a začne platit do 2 minut).
   2. Na PC `bash scripts/data-serveru.sh nastavit` – vyzkouší přihlášení, uloží do `.env` a na GitHub (toto repo i mapa).
   3. Actions → „Kontrola serveru“, pak „Nasazení webu“. Do té doby nasazení končí chybou „Chybí přístup k novému hostingu“ a živý web zůstává na verzi ze 7. 12.
-  Kontrola ukáže, jestli Wedos upravil `.htaccess` (pak tu úpravu převzít do repa) a jestli PHP vidí adresu návštěvníka, nebo CDN
+  V administraci ověřeno 1. 1.: kořenový `.htaccess` je beze změny (132 B jako z workflow), PHP 8.5, otisk klíče serveru sedí s `known_hosts`, zálohy webu dělá Wedos každou noc.
+  V kořeni webu má Wedos vlastní soubory `.vedos-404.php` a `.vedos-html-prvni` (nasazení na ně nesahá; když kontrola nenajde nic divného, přidat je do `povolene.txt`).
+  Kontrola ukáže, jestli Wedos upravil ostatní `.htaccess` (pak tu úpravu převzít do repa) a jestli PHP vidí adresu návštěvníka, nebo CDN
   (pak rozsah CDN do `DUVERYHODNE_PROXY` v `api/_spolecne.php`, jinak limity platí pro všechny zákazníky dohromady). Staré secrets `FTP_*` v obou repech pak smazat.
 - [ ] **DNS pro poštu** (zóna je u Wedosu): chybí DKIM `p01._domainkey` (CNAME → `p01._domainkey.vedos.email`) a v SPF `include:_spf.vedos.email`
   (celé: `v=spf1 mx include:_spf.wedos.com include:_spf.vedos.email ~all`). Nastavit v administraci, nebo odpovědět na e-mail Wedosu, ať to doplní.
@@ -17,8 +20,10 @@ Na konci každé session: co je hotové, co je rozdělané, co dál.
 - [ ] **Kontrola plateb a večerní přehled běží málokdy.** GitHub spouští `platby.yml` místo každých 10 minut jen 1–8× denně (mezera typicky 5 h,
   nejdelší 26 h) – je to tak od října, s přesunem to nesouvisí. Platby se kontrolují i při návštěvě e-shopu, ale večerní přehled do telefonu posílá
   jen tento běh: od 25. 10. do 31. 12. 2026 nebyl ve 30 z 68 večerů mezi 18:05 a 22:00 žádný, takže přehled přijít nemohl.
-  Možnosti: přehled posílat i z `platby.php` (návštěva e-shopu) a obě adresy volat odjinud – Supabase (`pg_cron` + `pg_net`) nebo CRON u Wedosu
-  (v základu nejvýš 3 úlohy, 1× za hodinu; na novou platformu je Wedos podle e-mailu teprve přenese).
+  **Řešení (zjištěno 1. 1.):** nový hosting má CRON i každých 5 minut (administrace → Zobrazit celé menu → Plánované úlohy, typ „URL webu“), zatím tam není žádná úloha.
+  Přidat dvě: `https://ovoce-holub.cz/api/platby.php` a `https://ovoce-holub.cz/api/upozorneni.php` (obě adresy jsou veřejné, server si četnost hlídá sám). Čeká na souhlas.
+- [ ] **MCP & AI v administraci Wedosu** (konektor pro Claude) – zvažováno 1. 1., zatím ne: nasazování z GitHubu nenahradí a podle popisu umí číst, zapisovat i mazat
+  soubory webu, tedy i objednávky v `api/data`. Ani „Git deploy“ Wedosu se nehodí: neumí sestavení (npm) a nasazoval by do složky, kde jsou i data.
 - [ ] **Etikety moštů** (`react-verze/etikety.html`, arch Avery 3475, nasazeno 31. 10.): návrh „Čistá bílá“ z konceptů a poroty.
   Na etiketě je název, zákonný název, složení s podílem, trvanlivost, objem, QR kód na e-shop a Pavel Holub s adresou. Věta o lhůtě po otevření je od 4. 11. pryč.
   SISPO, telefon a e-mail jsou pryč. Názvy a složení jsou v `src/etikety.js` (`PRICHUTE`), podíly v `src/data.js` (`OBSAH.mosty`, stejná čísla tiskne ceník a ukazuje web). Panel hlásí, co ještě chybí.

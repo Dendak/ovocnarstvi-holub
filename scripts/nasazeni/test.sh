@@ -256,6 +256,7 @@ zkouska_dat() {
   printf '#!/bin/sh\n[ "$1" = auth ] && exit "${GH_KOD:-0}"\necho "$*" >> "%s"\ncat > "%s/$3-$(basename "$5")"\n' "$T/gh-volani.txt" "$T/gh" > "$T/bin/gh"
   chmod +x "$T/bin/gh"; mkdir -p "$T/gh"; export PATH="$T/bin:$PATH"
 
+  export SFTP_CEKANI=0   # nečekat mezi pokusy s odmítnutým heslem
   printf 'DATA_FTP_HOST=x\nDATA_FTP_HESLO=stare\nJINE=zustane\n' > "$T/repo/.env"
   if bash "$D" seznam > "$T/log.txt" 2>&1; then spatne "staré údaje k FTP prošly"; else ok "staré údaje k FTP se odmítnou"; fi
   if printf '%s\n%s\n' "$SFTP_USERNAME" spatne | bash "$D" nastavit > "$T/log.txt" 2>&1; then spatne "nastavit: špatné heslo prošlo"; else ok "nastavit: špatné heslo se neuloží"; fi
@@ -278,6 +279,12 @@ zkouska_dat() {
   neni "nastavit: „n“ = na GitHub nic" "$T/gh-volani.txt"
   stejne "nastavit: v .env je vše jen jednou" "$(grep -c '^SFTP_' "$T/repo/.env")" 3
   if printf '\n%s\n' "$SFTP_PASSWORD" | GH_KOD=1 bash "$D" nastavit > "$T/log.txt" 2>&1; then spatne "nastavit: nepřihlášené gh prošlo mlčky"; elif grep -q 'Na GitHub jsem nic neuložil' "$T/log.txt"; then ok "nastavit: nepřihlášené gh se ohlásí"; else spatne "nastavit: gh – jiná hláška"; vypsat; fi
+  # Nové heslo začne na serveru platit až po chvíli: první dvě přihlášení odmítne náhradník, třetí pustí skutečný sftp.
+  printf '#!/bin/sh\necho x >> "%s"\n[ "$(wc -l < "%s")" -gt 2 ] && exec "%s" "$@"\ncat > /dev/null; echo "Permission denied (password)." >&2; exit 255\n' \
+    "$T/pokusy.txt" "$T/pokusy.txt" "$(command -v sftp)" > "$T/bin/sftp"; chmod +x "$T/bin/sftp"; hash -r
+  if printf '\n%s\nn\n' "$SFTP_PASSWORD" | bash "$D" nastavit > "$T/log.txt" 2>&1; then ok "nastavit: počká, než nové heslo začne platit"; else spatne "nastavit: na nové heslo nepočkal"; vypsat; fi
+  stejne "nastavit: uspěl třetí pokus" "$(wc -l < "$T/pokusy.txt" | tr -d ' ')" 3
+  rm -f "$T/bin/sftp"; hash -r
   cp "$T/repo/.env" "$T/env"; printf 'SFTP_USERNAME=x\nSFTP_PASSWORD="v uvozovkách"\nSFTP_DATA=x\n' > "$T/repo/.env"
   stejne "uvozovky v hesle zůstanou" "$(cd "$T/repo" && eval "$(grep '^z_env()' "$D")" && z_env SFTP_PASSWORD)" '"v uvozovkách"'
   cp "$T/env" "$T/repo/.env"

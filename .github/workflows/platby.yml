@@ -1,8 +1,8 @@
 name: Kontrola plateb (každých 10 minut)
 
 # Zavolá api/platby.php stejně jako návštěva e-shopu (server sám kontroluje nejvýš jednou za 3 minuty).
-# Cron na Wedosu umí nejčastěji jednou za hodinu. GitHub plánované běhy vynechává: ve skutečnosti je to 1–8× denně
-# (říjen 2026 – leden 2027), viz docs/POZNAMKY.md. Po 60 dnech bez změny v repu je vypne (pošle e-mail, pak v Actions znovu zapnout).
+# GitHub plánované běhy vynechává: ve skutečnosti je to 1–8× denně (říjen 2026 – leden 2027). Nový hosting Wedosu má
+# CRON i každých 5 minut, viz docs/POZNAMKY.md. Po 60 dnech bez změny v repu je vypne (pošle e-mail, pak v Actions znovu zapnout).
 on:
   schedule:
     - cron: '*/10 * * * *'
