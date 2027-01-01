@@ -35,6 +35,7 @@ web přesunut 20. 12. 2026, pošta 30. 12.): LiteSpeed, PHP 8, před webem ochra
 - `npm ci`, `npm run dev`, `npm run build`, `npm run lint`
 - Nové fotky: `node scripts/zmensit-fotky.mjs` (vyžaduje Chrome, env `CHROME`). Bez náhledů build **schválně spadne**.
 - Build Wedos: `DEPLOY_TARGET=wedos npm run build` (base `/`). Bez proměnné je base `/ovocnarstvi-holub/` (zbytek po GitHub Pages).
+- PHP na PC Denise **nespouštět** (blokuje ho Smart App Control a vyskočí hlášení Windows). Zkouší se na GitHubu: push do větve spustí `test-nasazeni.yml`.
 
 ## Ceny, termíny, skupiny — kde měnit
 - Ceny a produkty **jen** v `react-verze/src/eshop/katalog.js` (`DRUHY_OVOCE`, mošty z `OBSAH.mosty`).
@@ -43,8 +44,10 @@ web přesunut 20. 12. 2026, pošta 30. 12.): LiteSpeed, PHP 8, před webem ochra
 - Zákaznické skupiny (ceny, slevy, adresy): `api/_skupiny.php` (kódy jako sha256) + klient `src/eshop/skupina.js`. Kódy skupin nikdy nepsat v čitelné podobě do repa (je veřejné).
 
 ## Tok objednávky
-`Pokladna.jsx` → POST `api/potvrzeni.php` (server přepočítá cenu, uloží, pošle e-mail farmě a zákazníkovi s QR platbou) → záloha přes formsubmit.co, když server selže → přihlášenému se uloží kopie do Supabase. Platby se párují z notifikací ČS ve schránce `pavel@` (`SCHRANKA_PLATEB`, heslo se zadá v `api/nastaveni.php`; `platby.php`: při návštěvě e-shopu a z `platby.yml`, který GitHub spouští jen několikrát denně). Skutečný stav objednávky je v serverovém JSON (`stav.php`), ne v Supabase `stav`.
+`Pokladna.jsx` → POST `api/potvrzeni.php` (server přepočítá cenu, uloží, pošle e-mail farmě a zákazníkovi s QR platbou) → záloha přes formsubmit.co, když server selže → přihlášenému se uloží kopie do Supabase. Platby se párují z notifikací ČS ve schránce `pavel@` (`SCHRANKA_PLATEB`, heslo se zadá v `api/nastaveni.php`; čte ji `platby.php`). Skutečný stav objednávky je v serverovém JSON (`stav.php`), ne v Supabase `stav`.
 Upozornění farmě na telefon (Web Push): `api/_push.php` (`poslat_push()`), odběry zapíná `nastaveni.php` přes `push.php` + `sw.js`; večerní přehled `upozorneni.php`.
+Pravidelné úlohy: `platby.php` a `upozorneni.php` spouští CRON hostingu každých 5 minut (client.vedos.hosting → Plánované úlohy, typ „PHP skript“);
+`platby.php` navíc návštěva e-shopu. Že běží a jde číst schránka, hlídá zvenku `hlidani.yml` přes `api/ulohy.php` (503 = něco stojí déle než hodinu → GitHub pošle e-mail).
 
 ## Nasazení (.github/workflows)
 - `deploy-wedos.yml` — **produkce**: build + kopie `img`, robots, sitemap, `.htaccess` → SFTP na VEDOS.hosting → ověření, že živý web ukazuje novou verzi.
@@ -57,7 +60,7 @@ Upozornění farmě na telefon (Web Push): `api/_push.php` (`poslat_push()`), od
 - Běhy, které sahají na server (nasazení, kontrola, mazání objednávek), jdou po jednom ve společné frontě `wedos`.
 - Běží při každém pushi na `main` (a ručně přes workflow_dispatch). GitHub Pages se už nenasazuje.
 - `kontrola-serveru.yml` — jen ručně: porovná soubory na serveru s buildem (cizí/změněné soubory, webshelly), zjistí verzi PHP a jestli PHP vidí adresu návštěvníka, nebo CDN. Logy jsou veřejné – nevypisuje obsah ani data.
-- `test-nasazeni.yml` — zkouška těchto skriptů proti umělému serveru SFTP a syntaxe PHP, běží při změně ve `scripts/` nebo `api/` (i ve větvi).
+- `test-nasazeni.yml` — zkouška těchto skriptů proti umělému serveru SFTP, kontroly plateb s umělou schránkou (`scripts/ulohy/`) a syntaxe PHP, běží při změně ve `scripts/` nebo `api/` (i ve větvi).
 
 ## Konvence
 - Identifikátory a komentáře česky (`kosik`, `objednavka`, `skupina`, `terminy`). Commit zprávy krátce, anglicky nebo česky.

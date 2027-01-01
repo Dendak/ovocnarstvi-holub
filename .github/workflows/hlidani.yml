@@ -19,7 +19,7 @@ concurrency:
 jobs:
   hlidani:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - name: Běží úlohy a jde číst schránka s platbami?
         run: |

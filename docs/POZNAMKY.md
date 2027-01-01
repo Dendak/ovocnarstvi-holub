@@ -4,17 +4,11 @@ Deník práce na webu, aby šlo navázat z jakéhokoli zařízení. Nejnovějš�
 Na konci každé session: co je hotové, co je rozdělané, co dál.
 
 ## Rozdělané / další kroky
-- [ ] **Úklid po starém FTP:** secrets `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD` v obou repech už nic nepoužívá (smazat), staré účty FTP na původním hostingu zrušit.
+- [ ] **Úklid po starém FTP:** staré účty FTP na původním hostingu zrušit, hlavně `w395099_data` (secrets `FTP_*` jsou z obou rep smazané).
 - [ ] **DNS pro poštu** (zóna je u Wedosu): chybí DKIM `p01._domainkey` (CNAME → `p01._domainkey.vedos.email`) a v SPF `include:_spf.vedos.email`
   (celé: `v=spf1 mx include:_spf.wedos.com include:_spf.vedos.email ~all`). Nastavit v administraci, nebo odpovědět na e-mail Wedosu, ať to doplní.
 - [ ] **Po přesunu vyzkoušet naostro:** zkušební objednávka na vlastní e-mail (přijde potvrzení? v Gmailu „Zobrazit originál“ = SPF a DKIM PASS). Od přesunu zatím žádná nová nepřišla.
   Z provozního logu (1. 1.) je vidět, že odesílání e-mailů i zpracování upozornění z banky na novém serveru funguje.
-- [ ] **Kontrola plateb a večerní přehled běží málokdy.** GitHub spouští `platby.yml` místo každých 10 minut jen 1–8× denně (mezera typicky 5 h,
-  nejdelší 26 h) – je to tak od října, s přesunem to nesouvisí. Platby se kontrolují i při návštěvě e-shopu, ale večerní přehled do telefonu posílá
-  jen tento běh: od 25. 10. do 31. 12. 2026 nebyl ve 30 z 68 večerů mezi 18:05 a 22:00 žádný, takže přehled přijít nemohl.
-  **Řešení (zjištěno 1. 1.):** nový hosting má CRON i každých 5 minut (administrace → Zobrazit celé menu → Plánované úlohy, typ „URL webu“), zatím tam není žádná úloha.
-  Přehled zatím nemá komu chodit: na serveru není `push.json`, upozornění si nezapnul žádný telefon (viz „Upozornění na telefonu“ níže).
-  Přidat dvě: `https://ovoce-holub.cz/api/platby.php` a `https://ovoce-holub.cz/api/upozorneni.php` (obě adresy jsou veřejné, server si četnost hlídá sám). Čeká na souhlas.
 - [ ] **MCP & AI v administraci Wedosu** (konektor pro Claude) – zvažováno 1. 1., zatím ne: nasazování z GitHubu nenahradí a podle popisu umí číst, zapisovat i mazat
   soubory webu, tedy i objednávky v `api/data`. Ani „Git deploy“ Wedosu se nehodí: neumí sestavení (npm) a nasazoval by do složky, kde jsou i data.
 - [ ] **Etikety moštů** (`react-verze/etikety.html`, arch Avery 3475, nasazeno 31. 10.): návrh „Čistá bílá“ z konceptů a poroty.
@@ -100,13 +94,19 @@ Nic rozpracovaného v kódu není, main = produkce je čistá.
 
 ## Historie
 ### 2027-01-01
+- **Kontrola plateb a večerní přehled běží z CRONu hostingu** každých 5 minut (administrace → Zobrazit celé menu → Plánované úlohy, typ „PHP skript“: `api/platby.php`, `api/upozorneni.php`;
+  výsledek posledního běhu je vidět po novém načtení celé stránky). Předtím je spouštěl jen GitHub (`platby.yml`), místo každých 10 minut 1–8× denně.
+  `platby.yml` nahradil `hlidani.yml`: každé 3 hodiny se zeptá `api/ulohy.php`, a když úloha nebo čtení schránky stojí déle než hodinu, běh selže (GitHub pošle e-mail) a úlohy se spustí odsud.
+  `platby.php`: neúspěch se už neschová (dřív `ok:true` při dotazu do 3 minut po chybě), nestažená zpráva z banky se nepřeskočí a po změně schránky se nikdy neprochází celá historie, jen 7 dní.
+  Zkouška s umělou schránkou: `scripts/ulohy/test.sh` (na GitHubu).
+  Přehled zatím nemá komu chodit: na serveru není `push.json`, upozornění si nezapnul žádný telefon (viz „Upozornění na telefonu“ výš).
 - **Nasazování na nový server funguje** (první nasazení přes SFTP 1. 1. večer, web i mapa). Přístup je v secrets `SFTP_*` obou rep a v `.env` na PC Denise.
   Kontrola serveru: PHP 8.5.14 (záplatované), PHP vidí skutečnou adresu návštěvníka (limity platí pro každého zvlášť, `DUVERYHODNE_PROXY` netřeba), `.htaccess` Wedos nezměnil, webshell nic.
   Wedos si na serveru zakládá vlastní soubory: `.vedos-404.php`, `.vedos-html-prvni`, prázdné `.vedos-pristup` a `api/data/objednavky/.htaccess` (jen navíc zakazuje objednávky z webu). Nechat být, kontrola je zná.
   Složka `api/data/mapa/` na novém serveru chyběla (k mapě se zatím nikdo nepřihlásil), nasazení mapy ji teď založí samo.
   Nové heslo SFTP začne platit až do 2 minut, `data-serveru.sh nastavit` na to počká.
 - **Přesun na VEDOS.hosting** (web 20. 12., pošta 30. 12.). Zkontrolováno bez objednávky a bez přihlášení na farmu: stránky, e-shop, „Moje objednávky“,
-  API, přesměrování na https a zákaz `api/data` fungují, kontrola plateb běží (od 30. 12. bez chyby, ale jen pár× denně – viz otevřené body). Poslední nasazení (7. 12.) bylo před přesunem, nic se neztratilo.
+  API, přesměrování na https a zákaz `api/data` fungují, kontrola plateb běží (od 30. 12. bez chyby). Poslední nasazení (7. 12.) bylo před přesunem, nic se neztratilo.
 - Nasazování přepsáno z FTP na SFTP (`scripts/nasazeni/`, `lftp.sh`), po nahrání se ověří živý web (podle času sestavení, který vrací `api/potvrzeni.php`).
   Dřív by nahrání na starý server prošlo bez chyby. Soubor se nahraje vedle a hotový se přejmenuje; přerušené nasazení dodělá nebo vrátí příští běh.
   `data-serveru.sh` jede přes SFTP z Gitu pro Windows (PHP netřeba, php.exe na PC stejně blokuje zásada řízení aplikací). Vyzkoušeno proti SFTPGo a OpenSSH, i na Windows.
