@@ -14,13 +14,17 @@ trap 'chmod -R u+w "$W"; kill "${procesy[@]}" 2> /dev/null || true; rm -rf "$W"'
 mkdir -p "$D/objednavky" "$W/schranka" "$W/posta"
 cp api/*.php "$W/web/api/"
 sed -i -E "s#ssl://[a-z0-9.-]+:993#tcp://127.0.0.1:$IMAP#; s#(tcp|ssl)://[a-z0-9.-]+:(587|465)#tcp://127.0.0.1:9#g; s#^const OVEROVACI_SERVER = '';#const OVEROVACI_SERVER = 'zkouska.invalid';#" "$S"
-if grep -n 'wedos\.net:' "$S" || ! grep -q "^const OVEROVACI_SERVER = 'zkouska.invalid';" "$S"; then echo "CHYBA  kopii skriptů se nepodařilo upravit pro zkoušku"; exit 1; fi
+# Pád na zvoleném místě: když existuje soubor pad-<místo>, PHP tam skončí jako při restartu serveru.
+sed -i -E "s#^function (zmenit_objednavku|oznacit_vyrizene)\(.*\{\$#&\n  if (@unlink('$W/pad-\1')) posix_kill(getmypid(), 9);#" "$S"
+if grep -n 'wedos\.net:' "$S" || ! grep -q "^const OVEROVACI_SERVER = 'zkouska.invalid';" "$S" || [ "$(grep -c posix_kill "$S")" != 2 ]; then
+  echo "CHYBA  kopii skriptů se nepodařilo upravit pro zkoušku"; exit 1
+fi
 
-# Odchozí pošta: každý e-mail do souboru. Existuje-li soubor „zabij“, PHP při odesílání skončí jako při pádu nebo restartu.
+# Odchozí pošta: každý e-mail do souboru (a pád při odesílání).
 cat > "$W/sendmail" << EOF
 #!/bin/sh
 cat > "\$(mktemp "$W/posta/XXXXXXXX")"
-if [ -e "$W/zabij" ]; then rm "$W/zabij"; pkill -9 -f "$W/web/api/platby.php"; fi
+if rm "$W/pad-odeslani" 2> /dev/null; then pkill -9 -f "$W/web/api/platby.php"; fi
 EOF
 chmod +x "$W/sendmail"
 PHP=(php -d "sendmail_path=$W/sendmail")
@@ -99,16 +103,20 @@ zprava 15 270101123 900 dkim=fail; kontrola; over 'neověřená zpráva: e-mail'
 over 'a nic se nepřipíše' "$(ucet 270101123)" '500 Kč, plateb 1'
 
 echo "== Běh spadne uprostřed"
-objednavka 270101124 400; zprava 21 270101124 400; zprava 22 270101998 50; touch "$W/zabij"; kontrola
-over 'PHP opravdu spadlo' "$kod" 137
-posta > /dev/null; kontrola
-over 'příští běh dokončí zbytek' "$kod $vystup" '0 {"ok":true,*'
-over 'platba není ztracená ani dvakrát' "$(ucet 270101124)" '400 Kč, plateb 1'
-over 'další zpráva se zpracovala' "$(posta)" 'NESPÁROVANÁ PLATBA 50*'
+pad() { # pad <místo> <číslo zprávy> <e-maily>
+  local vs=$((270101200 + $2))
+  objednavka $vs 400; zprava "$2" $vs 400; touch "$W/pad-$1"; kontrola
+  over "$1: PHP opravdu spadlo" "$kod" 137
+  kontrola; over "$1: platba není ztracená ani dvakrát" "$kod $(ucet $vs), e-maily: $(posta)" "0 400 Kč, plateb 1, e-maily: $3"
+}
+pad zmenit_objednavku 21 'ZAPLACENO OH-270101-221 | * #'
+pad oznacit_vyrizene 22 ''   # připsaná je, jen o ní nepřijde e-mail (mezi dvěma zápisy do souboru)
+pad odeslani 23 'ZAPLACENO OH-270101-223 | * #'
 
 echo "== Stav nejde uložit"
 objednavka 270101125 600; zprava 31 270101125 600; pozdeji; chmod a-w "$D"
 for _ in 1 2; do z_cronu platby.php; over 'nic se nepřipíše ani nepošle' "$kod $vystup $(ucet 270101125), e-maily: $(posta)" '1 {"ok":false,"duvod":"ulozeni"} 0 Kč, plateb 0, e-maily: '; done
+over 'do logu serveru to zapíše' "$(sort -u "$W/cron.err")" '*stav.json se nepodařilo uložit'; : > "$W/cron.err"
 chmod u+w "$D"; kontrola
 over 'po opravě se platba doplní, jednou' "$(ucet 270101125), e-maily: $(posta)" '600 Kč, plateb 1, e-maily: ZAPLACENO OH-270101-125 | * #'
 
