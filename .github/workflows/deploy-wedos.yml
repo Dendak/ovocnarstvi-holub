@@ -1,19 +1,40 @@
-name: Deploy React app to Wedos (FTP)
+name: Nasazení webu (SFTP na VEDOS.hosting)
 
+# Každý push na main = nasazení na https://ovoce-holub.cz. Od 20. 12. 2026 běží web na VEDOS.hosting; starý FTP účet
+# vede na původní server a na webu se nic nezmění. Přístup se zakládá na https://client.vedos.hosting (SFTP)
+# a ukládá jako secrets SFTP_USERNAME a SFTP_PASSWORD – nejsnáz: bash scripts/data-serveru.sh nastavit
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+# Běhy, které sahají na server (i kontrola-serveru a smazat-objednavky), jdou po jednom. Rozběhnuté nahrávání se
+# nepřerušuje a žádný čekající běh se nezahodí (queue: max).
 concurrency:
   group: wedos
-  cancel-in-progress: true
+  queue: max
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
+      - name: Kontrola přístupu na server
+        env:
+          SFTP_USERNAME: ${{ secrets.SFTP_USERNAME }}
+          SFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
+        run: |
+          if [ -z "$SFTP_USERNAME" ] || [ -z "$SFTP_PASSWORD" ]; then
+            echo "::error::Chybí přístup k novému hostingu (secrets SFTP_USERNAME a SFTP_PASSWORD) – web se NENASADIL. Založte přístup SFTP na https://client.vedos.hosting a uložte ho: bash scripts/data-serveru.sh nastavit"
+            exit 1
+          fi
+
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v4
         with:
@@ -48,11 +69,19 @@ jobs:
           for f in $(find react-verze/dist/api -name '*.php'); do php -l "$f" > /tmp/php-l.txt 2>&1 || { cat /tmp/php-l.txt; chyba=1; }; done
           exit $chyba
 
-      - name: Deploy via FTP
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          local-dir: react-verze/dist/
-          server-dir: /
+      - name: Instalace lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp > /dev/null
+
+      - name: Nahrání na server (SFTP)
+        env:
+          SFTP_USERNAME: ${{ secrets.SFTP_USERNAME }}
+          SFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
+          # Jen když skript složku webu na serveru sám nenajde.
+          SFTP_SLOZKA: ${{ vars.SFTP_SLOZKA }}
+        run: |
+          export PRACOVNI="$RUNNER_TEMP/nasazeni"
+          bash scripts/nasazeni/nasadit.sh react-verze/dist
+
+      # Nahrání samo neznamená, že se web změnil (přístup může vést jinam) – proto kontrola přímo na živém webu.
+      - name: Ověření živého webu
+        run: node scripts/nasazeni/overit-web.mjs react-verze/dist

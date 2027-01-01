@@ -2,7 +2,7 @@
 # Jeden vzor na řádek, cesty od kořene webu: * = cokoli kromě „/“, ** = cokoli. Řádky s # jsou komentáře.
 # Přidávat jen to, co je opravdu známé a neškodné (obsah souborů se spustitelnou příponou se i tak prohledá).
 
-# Stav nasazení FTP-Deploy-Action (deploy-wedos.yml)
+# Stav nasazení (deploy-wedos.yml, scripts/nasazeni)
 .ftp-deploy-sync-state.json
 
 # Prázdné složky ze struktury hostingu Wedos (domény a subdomény)

@@ -51,6 +51,12 @@ function odpovedet_predem(array $data): void {
     fastcgi_finish_request();
     return;
   }
+  // LiteSpeed (VEDOS.hosting) má totéž pod vlastním jménem.
+  if (function_exists('litespeed_finish_request')) {
+    echo $j;
+    litespeed_finish_request();
+    return;
+  }
   if (!ini_get('zlib.output_compression')) header('Content-Length: ' . strlen($j));
   echo $j;
   while (ob_get_level() > 0) @ob_end_flush();
@@ -278,7 +284,10 @@ function odpoved_ulozene(array $o): array {
     'souhrn' => (string)($o['souhrn'] ?? ''), 'polozky' => $o['polozky'] ?? [], 'zmena_ceny' => zmena_ceny($o)];
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'GET') konec(200, ['ok' => true, 'mail' => function_exists('mail'), 'cenik' => cenik() !== null]);
+// „sestaveno“ = čas sestavení webu, podle něj nasazení pozná, že běží nová verze (scripts/nasazeni/overit-web.mjs).
+if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+  konec(200, ['ok' => true, 'mail' => function_exists('mail'), 'cenik' => cenik() !== null, 'sestaveno' => (string)(cenik()['vytvoreno'] ?? '')]);
+}
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') konec(405, ['ok' => false]);
 if ($origin !== '' && !in_array($origin, POVOLENE_ORIGINY, true)) konec(403, ['ok' => false]);
 if (!limit('potvrzeni', 30, 3600)) konec(429, ['ok' => false, 'chyba' => 'limit']);

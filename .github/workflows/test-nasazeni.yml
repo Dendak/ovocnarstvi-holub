@@ -1,0 +1,43 @@
+name: Zkouška nasazování (umělý server)
+
+# Vyzkouší scripts/nasazeni, scripts/kontrola-serveru a scripts/data-serveru.sh proti skutečnému serveru SFTP,
+# který běží jen na stroji GitHubu s vymyšlenými daty, a zkontroluje syntaxi PHP. Produkce ani přístupové údaje se nepoužívají.
+on:
+  push:
+    paths: ['scripts/**', 'api/**', '.github/workflows/test-nasazeni.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  zkouska:
+    # Windows = počítač, na kterém se scripts/data-serveru.sh spouští doopravdy (Git Bash; nasazení tam neběží).
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: ubuntu-latest, zkouska: sftpgo }
+          - { system: ubuntu-latest, zkouska: openssh }
+          - { system: windows-latest, zkouska: sftpgo data }
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalace lftp
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp > /dev/null
+      - name: Syntaxe PHP
+        if: runner.os == 'Linux'
+        run: |
+          chyba=0
+          for f in $(find api scripts -name '*.php'); do php -l "$f" > /tmp/php-l.txt 2>&1 || { cat /tmp/php-l.txt; chyba=1; }; done
+          exit $chyba
+      - name: Zkouška
+        shell: bash
+        run: bash scripts/nasazeni/test.sh ${{ matrix.zkouska }}

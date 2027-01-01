@@ -1,6 +1,6 @@
 <?php
 // Mapa rozvozu do Rakouska – jen pro přihlášené (e-mail + heslo).
-// Stránku a excely nahrává workflow soukromého repa Dendak/mapa-rozvozu-ovoce přes FTP do api/data/mapa/
+// Stránku a excely nahrává workflow soukromého repa Dendak/mapa-rozvozu-ovoce přes SFTP do api/data/mapa/
 // (přes web nepřístupné), tenhle skript je vydá jen přihlášenému. Heslo si každý nastaví sám odkazem
 // z e-mailu, na serveru je jen jeho otisk (data/mapa-ucty.json).
 require __DIR__ . '/../_spolecne.php';

@@ -1,18 +1,17 @@
 #!/usr/bin/env bash
 # Souhrn kontroly serveru: z řádků „STAV<tab>bod<tab>popis“ (soubor $1) udělá tabulku do $GITHUB_STEP_SUMMARY
 # (lokálně na stdout) a skončí chybou, když je něco PODEZŘELÉ, CHYBA, nebo některý bod vůbec neproběhl.
-#   souhrn.sh VYSLEDKY [REZIM_FTP]
+#   souhrn.sh VYSLEDKY
 set -uo pipefail
-vysledky="$1"; rezim="${2:-}"
+vysledky="$1"
 cil="${GITHUB_STEP_SUMMARY:-/dev/stdout}"
 [ -f "$vysledky" ] || : > "$vysledky"
 
-BODY=("Spojení FTP" "Výpis serveru" "Soubory navíc" "Chybějící soubory" "Obsah souborů (SHA-256)" "Stopy webshellu" "api/data" "Ochrana api/data z webu" "Verze PHP" "Úklid sondy")
+BODY=("Spojení" "Výpis serveru" "Soubory navíc" "Chybějící soubory" "Obsah souborů (SHA-256)" "Stopy webshellu" "api/data" "Ochrana api/data z webu" "Verze PHP" "Adresa návštěvníka" "Úklid sondy")
 spatne=0
 {
   echo "## Kontrola serveru ovoce-holub.cz"
   echo
-  [ -n "$rezim" ] && echo "Spojení: **$rezim**" && echo
   echo "| Stav | Bod | Popis |"
   echo "|---|---|---|"
   for bod in "${BODY[@]}"; do

@@ -4,6 +4,16 @@ Deník práce na webu, aby šlo navázat z jakéhokoli zařízení. Nejnovějš�
 Na konci každé session: co je hotové, co je rozdělané, co dál.
 
 ## Rozdělané / další kroky
+- [ ] **Přístup SFTP k novému hostingu** (web je od 20. 12. 2026 na VEDOS.hosting, staré FTP vede na původní server). Zbývá:
+  1. Na https://client.vedos.hosting u webu ovoce-holub.cz založit přístup SFTP (jméno a heslo, bez omezení platnosti, pro celý web).
+  2. Na PC `bash scripts/data-serveru.sh nastavit` – vyzkouší přihlášení, uloží do `.env` a na GitHub (toto repo i mapa).
+  3. Actions → „Kontrola serveru“, pak „Nasazení webu“. Do té doby nasazení končí chybou „Chybí přístup k novému hostingu“ a živý web zůstává na verzi ze 7. 12.
+  Kontrola ukáže, jestli Wedos upravil `.htaccess` (pak tu úpravu převzít do repa) a jestli PHP vidí adresu návštěvníka, nebo CDN
+  (pak rozsah CDN do `DUVERYHODNE_PROXY` v `api/_spolecne.php`, jinak limity platí pro všechny zákazníky dohromady). Staré secrets `FTP_*` v obou repech pak smazat.
+- [ ] **DNS pro poštu** (zóna je u Wedosu): chybí DKIM `p01._domainkey` (CNAME → `p01._domainkey.vedos.email`) a v SPF `include:_spf.vedos.email`
+  (celé: `v=spf1 mx include:_spf.wedos.com include:_spf.vedos.email ~all`). Nastavit v administraci, nebo odpovědět na e-mail Wedosu, ať to doplní.
+- [ ] **Po přesunu vyzkoušet naostro:** zkušební objednávka na vlastní e-mail (přijde potvrzení? v Gmailu „Zobrazit originál“ = SPF a DKIM PASS)
+  a první platba od banky po 30. 12. (spáruje se sama? jinak na `nastaveni.php` „Poslední nepřijaté upozornění“).
 - [ ] **Etikety moštů** (`react-verze/etikety.html`, arch Avery 3475, nasazeno 31. 10.): návrh „Čistá bílá“ z konceptů a poroty.
   Na etiketě je název, zákonný název, složení s podílem, trvanlivost, objem, QR kód na e-shop a Pavel Holub s adresou. Věta o lhůtě po otevření je od 4. 11. pryč.
   SISPO, telefon a e-mail jsou pryč. Názvy a složení jsou v `src/etikety.js` (`PRICHUTE`), podíly v `src/data.js` (`OBSAH.mosty`, stejná čísla tiskne ceník a ukazuje web). Panel hlásí, co ještě chybí.
@@ -74,11 +84,9 @@ Nic rozpracovaného v kódu není, main = produkce je čistá.
 - [ ] **Potvrzení o platbě zákazníkům je pozastavené** (`POTVRZENI_PLATBY_ZAKAZNIKOVI = false` v `api/_spolecne.php`,
   od 8. 10.). Farma dál dostává „ZAPLACENO …“. Zapnout, až majitel rozhodne.
 - [ ] **Mapa rozvozu na Wedos** (`api/mapa/`): nasazeno 7. 10., bez přihlášení otestováno (401/403, CDN BYPASS).
-  Zbývá: založit schránku `denis@ovoce-holub.cz`, první přihlášení Pavla i Denise (odkaz z e-mailu → heslo → mapa s daty).
-  Kdyby po přihlášení stálo „Mapa ještě není nahraná“: hlavní FTP účet `w395099` (nahrává mapu) má jiný kořen než účet
-  tohoto repa → upravit `server-dir` ve workflow mapy. Pak repo `mapa-rozvozu-ovoce` přepnout na soukromé a vypnout Pages.
-- [ ] `/.ftp-deploy-sync-state.json` je přes web veřejně čitelný (seznam nasazených souborů). Repo je veřejné, takže nic
-  nového neprozradí, ale šlo by ho zakázat v `.htaccess`, který generuje `deploy-wedos.yml`.
+  Zbývá: založit schránku `denis@ovoce-holub.cz` (od 30. 12. 2026 na https://client.vedos.email), první přihlášení Pavla i Denise (odkaz z e-mailu → heslo → mapa s daty).
+  Kdyby po přihlášení stálo „Mapa ještě není nahraná“, spustit v repu mapy nasazení znovu (od 1. 1. 2027 přes SFTP, složku webu si najde samo).
+  Pak repo `mapa-rozvozu-ovoce` přepnout na soukromé a vypnout Pages.
 - [ ] **Kód skupiny Elektron je `elektron`** (stejný jako id, dřív i v komentářích ve veřejném repu, je v git historii). Kdokoli se může přidat a obsadit 10 míst. Změnit kód = nový sha256 v `api/_skupiny.php`, stávající členové musí zadat nový kód (klient ho denně ověřuje). Čeká na rozhodnutí.
 - [ ] GitHub Pages je v nastavení repa pořád zapnuté (stará verze, CNAME ovoce-holub.cz). Případně vypnout v Settings → Pages.
 - [ ] Větev `origin/eshop` — zjistit, jestli je ještě potřeba.
@@ -88,6 +96,16 @@ Nic rozpracovaného v kódu není, main = produkce je čistá.
 - [ ] Tátovi nastavit „Heslo k objednávkám“ a ikonu přehledu na plochu telefonu i PC (návod v chatu 22. 10.).
 
 ## Historie
+### 2027-01-01
+- **Přesun na VEDOS.hosting** (web 20. 12., pošta 30. 12.). Zkontrolováno bez objednávky a bez přihlášení na farmu: stránky, e-shop, „Moje objednávky“,
+  API, přesměrování na https a zákaz `api/data` fungují, kontrola plateb běží po 10 minutách (od 30. 12. bez chyby). Poslední nasazení (7. 12.) bylo před přesunem, nic se neztratilo.
+- Nasazování přepsáno z FTP na SFTP (`scripts/nasazeni/`, `lftp.sh`), po nahrání se ověří živý web (podle času sestavení, který vrací `api/potvrzeni.php`).
+  Dřív by nahrání na starý server prošlo bez chyby. Soubor se nahraje vedle a hotový se přejmenuje; přerušené nasazení dodělá nebo vrátí příští běh.
+  `data-serveru.sh` jede přes SFTP z Gitu pro Windows (PHP netřeba, php.exe na PC stejně blokuje zásada řízení aplikací). Vyzkoušeno proti SFTPGo a OpenSSH, i na Windows.
+- Smazán `uklid-serveru.yml`: mazal složku `/www`, na novém hostingu je v ní celý web.
+- `potvrzeni.php` umí `litespeed_finish_request()` – zákazník nečeká, než se odešlou e-maily.
+- Pošta: servery `wes1-*.wedos.net` vedou na nové servery VEDOS.email, v kódu není co měnit. `/.ftp-deploy-sync-state.json` už web nevydává (403).
+
 ### 2026-12-05
 - Etikety: v návodu Rayfilm R0100.0527A, tiskárna ETIKETY, papír A4 (ne A3) a uložení do PDF přes okno tisku, tlačítko „Tisknout / uložit PDF“. Rozložení archu beze změny.
 - Ceník: „Otevřeno červenec–listopad po–pá 14:00–17:00, jindy po domluvě“ (`SEZONA_PRODEJE` v `terminy.js`). Web (Kontakt) a e-shop (osobní odběr) sezónu zatím neuvádějí.

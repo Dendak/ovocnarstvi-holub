@@ -40,7 +40,7 @@ else
   head -c 5000 /dev/urandom > "$DIST/img/tresne/_w480/tresne v bedne.webp"
 fi
 
-# --- čistý server: jako po nasazení FTP-Deploy-Action (bez .git*), plus běžná data
+# --- čistý server: jako po nasazení (bez .git*), plus běžná data
 cisty_server() {
   local s="$1"
   rm -rf "$s"; mkdir -p "$s"
@@ -62,7 +62,7 @@ cisty_server() {
 }
 
 vypis() { # vypis SLOZKA SOUBOR
-  # Stejně jako lftp.sh: přejít do kořene a `find -l .` – cesty jsou pak „./api/…“ jako u FTP.
+  # Stejně jako lftp.sh: přejít do kořene a `find -l .` – cesty jsou pak „./api/…“ jako na serveru.
   if command -v lftp > /dev/null && (cd "$1" && lftp -c "set cmd:fail-exit yes; open file:; cd \"$1\"; find -l . > \"$2\"") 2> "$TMP/lftp.err" \
     && grep -qE ' (\./|/)?\.htaccess$' "$2"; then
     echo "  (výpis skutečným lftp)"
@@ -145,5 +145,15 @@ for pripad in "8.5.12|fpm-fcgi|OK" "8.5.11|fpm-fcgi|PODEZŘELÉ" "8.4.27|cgi-fcg
 done
 printf '8.5.12\nfpm-fcgi\n' > "$TMP/odpoved"; : > "$TMP/php.tsv"
 node "$ZDE/verze-php.mjs" "$TMP/odpoved" 404 "$TMP/php.tsv" > /dev/null; ocekavat "$TMP/php.tsv" "Verze PHP" CHYBA
+
+echo "== Adresa návštěvníka"
+for pripad in "198.51.100.7|198.51.100.7|198.51.100.7|OK" "203.0.113.9|198.51.100.7, 203.0.113.9|198.51.100.7|UPOZORNĚNÍ" "203.0.113.9||198.51.100.7|UPOZORNĚNÍ" "198.51.100.7|||UPOZORNĚNÍ" "<b>||198.51.100.7|CHYBA"; do
+  IFS='|' read -r remote predane moje stav <<< "$pripad"
+  printf '8.5.12\nlitespeed\n%s\n%s\n' "$remote" "$predane" > "$TMP/odpoved"
+  : > "$TMP/php.tsv"
+  MOJE_IP="$moje" node "$ZDE/verze-php.mjs" "$TMP/odpoved" 200 "$TMP/php.tsv" > /dev/null
+  ocekavat "$TMP/php.tsv" "Adresa návštěvníka" "$stav"
+  ocekavat "$TMP/php.tsv" "Verze PHP" OK
+done
 
 if [ "$chyby" = 0 ]; then echo "Samotest: vše v pořádku."; else echo "::error::Samotest porovnání selhal."; exit 1; fi

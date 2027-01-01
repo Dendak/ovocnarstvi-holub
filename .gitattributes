@@ -1,2 +1,3 @@
-# Shellové skripty vždy s LF – s windowsovými konci řádků (CRLF) je bash nespustí.
+# Shellové skripty vždy s LF – s windowsovými konci řádků (CRLF) je bash nespustí. Totéž klíč serveru pro ssh.
 *.sh text eol=lf
+scripts/kontrola-serveru/known_hosts text eol=lf

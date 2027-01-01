@@ -27,7 +27,8 @@ const AKTIVNI = /\.(php\d?|phtml|phar|phps|pht|inc|cgi|pl|py|sh|so|asp|aspx|jsp|
 // V api/data nemá co dělat nic spustitelného ani konfigurace serveru.
 const PODEZRELE_V_DATECH = /\.(php\d?|phtml|phar|phps|pht|cgi|pl|py|sh|so|htaccess|user\.ini)$/i
 // Co v api/data legitimně vzniká (viz api/_spolecne.php: nastaveni(), ulozit_nastaveni(), zapsat_soubor();
-// api/data/mapa/ plní workflow repa mapa-rozvozu-ovoce přes FTP-Deploy-Action – ta si tam ukládá stavový soubor).
+// api/data/mapa/ plní workflow repa mapa-rozvozu-ovoce; do konce roku 2026 přes FTP-Deploy-Action, po té tam zůstal
+// stavový soubor).
 const OCEKAVANE_V_DATECH = new Set(['api/data/.htaccess', 'api/data/nastaveni.php', 'api/data/nastaveni-zaloha.php'])
 const SKRYTE_V_DATECH = new Set(['api/data/.htaccess', 'api/data/mapa/.ftp-deploy-sync-state.json'])
 // Dočasný soubor zapsat_soubor() (přejmenuje se během milisekund, může ale zůstat po pádu PHP).
@@ -123,8 +124,8 @@ function nacistVypis(soubor) {
   return { polozky, necitelne }
 }
 
-// Očekávané soubory: celé dist/ kromě toho, co FTP-Deploy-Action v4 nenahrává (výchozí exclude
-// "**/.git*", "**/.git*/**", "**/node_modules/**" – např. api/.gitignore se na server nedostane).
+// Očekávané soubory: celé dist/ kromě toho, co nasazení vynechává (.git* a node_modules, viz scripts/nasazeni/plan.mjs –
+// např. api/.gitignore se na server nedostane).
 function nacistDist(slozka, predpona = '', vysledek = new Map()) {
   for (const e of readdirSync(slozka, { withFileTypes: true })) {
     const cesta = predpona + e.name

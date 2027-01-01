@@ -1,11 +1,12 @@
 name: Kontrola serveru (ruční)
 
-# Ruční kontrola produkce na Wedosu (spouští se jen z Actions → „Run workflow“):
+# Ruční kontrola produkce na VEDOS.hosting (spouští se jen z Actions → „Run workflow“):
 #  - jestli se soubory na serveru shodují s tím, co by nasadil deploy-wedos.yml (soubory navíc, chybějící,
 #    otisky SHA-256 u .php/.htaccess/.html/.js/…), a jestli v nich nejsou nové stopy webshellu,
 #  - jestli v api/data (data zákazníků) není nic spustitelného – tam se nic nestahuje a jména se nevypisují,
 #  - jakou verzi PHP server skutečně používá (sonda pod náhodným jménem, hned se smaže) a jestli je
-#    záplatovaná proti PHP2Shell (CVE-2026-109618/-109619: 8.5.12, 8.4.27, 8.3.36, 8.2.35).
+#    záplatovaná proti PHP2Shell (CVE-2026-109618/-109619: 8.5.12, 8.4.27, 8.3.36, 8.2.35),
+#  - jestli PHP vidí adresu návštěvníka, nebo jen adresu CDN (na tom stojí limity proti zneužití).
 # Repo i logy jsou veřejné: obsah souborů, data zákazníků ani přístupové údaje se do logu nevypisují.
 # Na serveru se nic nemění kromě sondy. Skripty: scripts/kontrola-serveru/ (samotest: test.sh).
 on:
@@ -14,11 +15,10 @@ on:
 permissions:
   contents: read
 
-# Stejná skupina jako deploy-wedos.yml, aby kontrola neběžela souběžně s nasazováním.
-# (deploy-wedos má cancel-in-progress: true – nové nasazení běžící kontrolu zruší; úklid sondy proběhne i tak.)
+# Stejná skupina jako deploy-wedos.yml, aby kontrola neběžela souběžně s nasazováním (čekající běhy se nezahodí).
 concurrency:
   group: wedos
-  cancel-in-progress: false
+  queue: max
 
 jobs:
   kontrola:
@@ -33,12 +33,11 @@ jobs:
 
       - name: Přístupové údaje
         env:
-          FTP_SERVER: ${{ secrets.FTP_SERVER }}
-          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
-          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          SFTP_USERNAME: ${{ secrets.SFTP_USERNAME }}
+          SFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
         run: |
-          if [ -z "$FTP_SERVER" ] || [ -z "$FTP_USERNAME" ] || [ -z "$FTP_PASSWORD" ]; then
-            echo "::error::Chybí secrets FTP_SERVER / FTP_USERNAME / FTP_PASSWORD."
+          if [ -z "$SFTP_USERNAME" ] || [ -z "$SFTP_PASSWORD" ]; then
+            echo "::error::Chybí secrets SFTP_USERNAME / SFTP_PASSWORD (přístup SFTP z https://client.vedos.hosting, uloží je: bash scripts/data-serveru.sh nastavit)."
             exit 1
           fi
           PRACOVNI="$RUNNER_TEMP/kontrola"
@@ -86,48 +85,34 @@ jobs:
         id: samotest
         run: bash scripts/kontrola-serveru/test.sh react-verze/dist
 
-      # --- 2. Spojení: FTPS, když to jde, jinak FTP s varováním
+      # --- 2. Spojení a složka webu na serveru
       # Spojení a verze PHP běží i tehdy, když selže samotest – jen porovnání souborů ne.
       - name: Spojení
         id: spojeni
         if: ${{ !cancelled() && steps.lftp.outcome == 'success' }}
         env:
-          FTP_SERVER: ${{ secrets.FTP_SERVER }}
-          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
-          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          SFTP_USERNAME: ${{ secrets.SFTP_USERNAME }}
+          SFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
+          SFTP_SLOZKA: ${{ vars.SFTP_SLOZKA }}
         run: |
           bash scripts/kontrola-serveru/lftp.sh zjistit
-          rezim="$(cat "$PRACOVNI/rezim-nazev.txt")"
-          echo "rezim=$rezim" >> "$GITHUB_OUTPUT"
-          case "$rezim" in
-            "FTP BEZ ŠIFROVÁNÍ")
-              echo "::warning::FTPS na tomto serveru nefunguje – kontrola běží přes NEŠIFROVANÉ FTP (heslo jde sítí čitelně). Nasazení zatím na FTPS nepřepínat."
-              printf 'UPOZORNĚNÍ\tSpojení FTP\tFTPS nefunguje, použito nešifrované FTP\n' >> "$VYSLEDKY" ;;
-            *NEOVĚŘEN*)
-              echo "::warning::FTPS funguje, ale certifikát serveru se nepodařilo ověřit (jiné jméno / neznámá autorita) – šifrováno, ale bez ochrany proti podvrženému serveru."
-              printf 'UPOZORNĚNÍ\tSpojení FTP\tFTPS funguje: ano (%s)\n' "$rezim" >> "$VYSLEDKY" ;;
-            *)
-              printf 'OK\tSpojení FTP\tFTPS funguje: ano (%s)\n' "$rezim" >> "$VYSLEDKY" ;;
-          esac
-          echo "FTPS funguje: $([ "$rezim" = "FTP BEZ ŠIFROVÁNÍ" ] && echo NE || echo ANO) – režim: $rezim"
+          printf 'OK\tSpojení\tSFTP, klíč serveru ověřen, složka webu: %s\n' "$(cat "$PRACOVNI/koren.txt")" >> "$VYSLEDKY"
 
       # --- 3.–6. Výpis serveru, stažení kontrolovaných souborů (mimo api/data), porovnání s dist
       - name: Výpis serveru
         id: vypis
         if: ${{ !cancelled() && steps.spojeni.outcome == 'success' }}
         env:
-          FTP_SERVER: ${{ secrets.FTP_SERVER }}
-          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
-          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          SFTP_USERNAME: ${{ secrets.SFTP_USERNAME }}
+          SFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
         run: bash scripts/kontrola-serveru/lftp.sh vypis "$PRACOVNI/vypis.txt"
 
       - name: Stažení souborů ke kontrole (mimo api/data)
         id: stazeni
         if: ${{ !cancelled() && steps.vypis.outcome == 'success' && steps.dist.outcome == 'success' && steps.samotest.outcome == 'success' }}
         env:
-          FTP_SERVER: ${{ secrets.FTP_SERVER }}
-          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
-          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          SFTP_USERNAME: ${{ secrets.SFTP_USERNAME }}
+          SFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
         run: |
           node scripts/kontrola-serveru/porovnat.mjs plan --dist react-verze/dist --vypis "$PRACOVNI/vypis.txt" \
             --povolene scripts/kontrola-serveru/povolene.txt --seznam "$PRACOVNI/ke-stazeni.txt"
@@ -166,23 +151,24 @@ jobs:
       - name: Verze PHP
         if: ${{ !cancelled() && steps.sonda.outcome == 'success' }}
         env:
-          FTP_SERVER: ${{ secrets.FTP_SERVER }}
-          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
-          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          SFTP_USERNAME: ${{ secrets.SFTP_USERNAME }}
+          SFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
           NAZEV: ${{ steps.sonda.outputs.nazev }}
         run: |
           bash scripts/kontrola-serveru/lftp.sh nahrat scripts/kontrola-serveru/sonda.php "/api/$NAZEV"
-          kod="$(curl -sS -o "$PRACOVNI/sonda.txt" -w '%{http_code}' --max-time 30 -H 'Cache-Control: no-cache' \
+          kod="$(curl -4 -sS -o "$PRACOVNI/sonda.txt" -w '%{http_code}' --max-time 30 -H 'Cache-Control: no-cache' \
             "$WEB/api/$NAZEV?nocache=$(openssl rand -hex 16)")" || kod=000
+          # Adresa tohoto stroje, jak ji vidí internet – sonda ukáže, jestli ji vidí i PHP na hostingu.
+          MOJE_IP="$(curl -4 -sS --max-time 20 https://cloudflare.com/cdn-cgi/trace | sed -n 's/^ip=//p')" || MOJE_IP=""
+          export MOJE_IP
           node scripts/kontrola-serveru/verze-php.mjs "$PRACOVNI/sonda.txt" "$kod" "$VYSLEDKY"
           rm -f "$PRACOVNI/sonda.txt"
 
       - name: Smazání sondy PHP
         if: always() && steps.sonda.outputs.nazev != ''
         env:
-          FTP_SERVER: ${{ secrets.FTP_SERVER }}
-          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
-          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          SFTP_USERNAME: ${{ secrets.SFTP_USERNAME }}
+          SFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
           NAZEV: ${{ steps.sonda.outputs.nazev }}
         run: |
           for pokus in 1 2 3; do
@@ -193,15 +179,13 @@ jobs:
             fi
             sleep 10
           done
-          echo "::error::Sondu se nepodařilo smazat – smažte ručně přes FTP soubor api/kontrola-*.php"
-          printf 'CHYBA\tÚklid sondy\tsonda zůstala na serveru – smažte ručně api/kontrola-*.php\n' >> "$VYSLEDKY"
+          echo "::error::Sondu se nepodařilo smazat – smažte ručně přes SFTP soubor api/kontrola-*.php (nebo api/.in.kontrola-*.php)"
+          printf 'CHYBA\tÚklid sondy\tsonda zůstala na serveru – smažte ručně api/kontrola-*.php nebo api/.in.kontrola-*.php\n' >> "$VYSLEDKY"
           exit 1
 
       # --- 8. Souhrn (OK / PODEZŘELÉ za každý bod); job selže, když je cokoli podezřelé nebo neproběhlo
       - name: Souhrn
         if: always()
-        env:
-          REZIM: ${{ steps.spojeni.outputs.rezim }}
         run: |
-          [ -n "${PRACOVNI:-}" ] && rm -f "$PRACOVNI"/lftp.* "$PRACOVNI/rezim.lftp"
-          bash scripts/kontrola-serveru/souhrn.sh "${VYSLEDKY:-/dev/null}" "$REZIM"
+          [ -n "${PRACOVNI:-}" ] && rm -f "$PRACOVNI"/lftp.*
+          bash scripts/kontrola-serveru/souhrn.sh "${VYSLEDKY:-/dev/null}"

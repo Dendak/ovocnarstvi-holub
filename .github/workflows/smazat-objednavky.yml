@@ -21,16 +21,16 @@ permissions:
 
 concurrency:
   group: wedos
-  cancel-in-progress: false
+  queue: max
 
 jobs:
   smazat:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      FTP_SERVER: ${{ secrets.FTP_SERVER }}
-      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
-      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+      SFTP_USERNAME: ${{ secrets.SFTP_USERNAME }}
+      SFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
+      SFTP_SLOZKA: ${{ vars.SFTP_SLOZKA }}
       PRACOVNI: /tmp/sprava
       OTISK: ${{ inputs.otisk }}
       REZIM: ${{ inputs.rezim }}
@@ -60,4 +60,4 @@ jobs:
             if bash scripts/kontrola-serveru/lftp.sh smazat "/api/$NAZEV"; then echo "Skript smazán."; exit 0; fi
             sleep 3
           done
-          echo "::error::Skript zůstal na serveru – smažte ručně api/sprava-*.php"; exit 1
+          echo "::error::Skript zůstal na serveru – smažte ručně api/sprava-*.php (nebo api/.in.sprava-*.php)"; exit 1

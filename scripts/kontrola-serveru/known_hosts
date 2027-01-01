@@ -1,0 +1,3 @@
+# Klíč serveru sftp.vedos.hosting (ED25519, SHA256:G6oE5MpLDMdTPKVMsWbvQBeOqDLT3Xw7qkoEOYM85iY), zapsán 1. 1. 2027.
+# Jiný klíč = skripty se nepřipojí. Kdyby ho Wedos oznámil jako změněný: ssh-keyscan -t ed25519 sftp.vedos.hosting
+sftp.vedos.hosting ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJ2gP22QWdAvtCzhQKjUCZqq0PCFU/8gly82I4DxosoB
