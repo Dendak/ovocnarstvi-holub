@@ -59,6 +59,10 @@ cisty_server() {
   : > "$s/api/data/objednavky.lock"
   echo '<html>' > "$s/api/data/mapa/index.html"
   echo '{}' > "$s/api/data/mapa/.ftp-deploy-sync-state.json"
+  # Co si na serveru zakládá hosting VEDOS
+  printf '%s http_response_code(404);\n' "$PH" > "$s/.vedos-404.php"; : > "$s/.vedos-html-prvni"
+  : > "$s/api/data/.vedos-pristup"; : > "$s/api/data/objednavky/.vedos-pristup"
+  printf '<Files "2026100001.json">\n  Require all denied\n</Files>\n' > "$s/api/data/objednavky/.htaccess"
 }
 
 vypis() { # vypis SLOZKA SOUBOR
@@ -121,6 +125,8 @@ rm -f "$S/api/mapa/.htaccess"
 printf '%s %s("id");\n' "$PH" "$SYS" > "$S/api/data/objednavky/2026100003.php"
 printf 'auto_prepend_file=x\n' > "$S/api/data/.user.ini"
 echo x > "$S/api/data/objednavky/.skryty"
+echo x > "$S/api/data/mapa/.vedos-pristup"
+printf 'Require all granted\n' > "$S/api/data/mapa/.htaccess"
 truncate -s 21M "$S/api/data/objednavky/velky.json"
 printf '%s %s("1;");\n' "$PH" "$EV" > "$S/api/a b;!ls.php"
 spustit "$S" napadeny
@@ -128,7 +134,7 @@ if [ "${ZOBRAZIT_LOG:-}" = 1 ]; then sed 's/^/  | /' "$TMP/napadeny.log"; fi
 ocekavat "$TMP/napadeny.tsv" "Výpis serveru" OK
 for b in "Soubory navíc" "Chybějící soubory" "Obsah souborů (SHA-256)" "Stopy webshellu" "api/data"; do ocekavat "$TMP/napadeny.tsv" "$b" PODEZŘELÉ; done
 for hledat in 'api/kontrola-shell.php' 'img/obrazek.php.jpg' 'JINÝ OBSAH  index.html' 'JINÝ OBSAH  api/.htaccess' 'chybí          api/mapa/.htaccess' \
-  'api/data/objednavky/2026100003.php' 'api/data/.user.ini' 'api/data/objednavky/.skryty' 'velikost 21.0 MB' 'api/a b;!ls.php' \
+  'api/data/objednavky/2026100003.php' 'api/data/.user.ini' 'api/data/objednavky/.skryty' 'api/data/mapa/.vedos-pristup' 'api/data/mapa/.htaccess' 'velikost 21.0 MB' 'api/a b;!ls.php' \
   'navíc      img/stara-fotka.jpg' "api/kontrola-shell.php: $EV(" "api/kontrola-shell.php: $B64(" 'index.html: skript z cizí domény' 'api/.htaccess: AddHandler'; do
   if grep -qF -- "$hledat" "$TMP/napadeny.log"; then echo "  ok: nalezeno „$hledat“"; else echo "  CHYBA TESTU: nenalezeno „$hledat“"; chyby=1; fi
 done

@@ -29,8 +29,11 @@ const PODEZRELE_V_DATECH = /\.(php\d?|phtml|phar|phps|pht|cgi|pl|py|sh|so|htacce
 // Co v api/data legitimně vzniká (viz api/_spolecne.php: nastaveni(), ulozit_nastaveni(), zapsat_soubor();
 // api/data/mapa/ plní workflow repa mapa-rozvozu-ovoce; do konce roku 2026 přes FTP-Deploy-Action, po té tam zůstal
 // stavový soubor).
-const OCEKAVANE_V_DATECH = new Set(['api/data/.htaccess', 'api/data/nastaveni.php', 'api/data/nastaveni-zaloha.php'])
-const SKRYTE_V_DATECH = new Set(['api/data/.htaccess', 'api/data/mapa/.ftp-deploy-sync-state.json'])
+// api/data/objednavky/.htaccess založil Wedos při přesunu (navíc zakazuje objednávky z webu, zkontrolováno 1. 1. 2027).
+const OCEKAVANE_V_DATECH = new Set(['api/data/.htaccess', 'api/data/objednavky/.htaccess', 'api/data/nastaveni.php', 'api/data/nastaveni-zaloha.php'])
+const SKRYTE_V_DATECH = new Set(['api/data/.htaccess', 'api/data/objednavky/.htaccess', 'api/data/mapa/.ftp-deploy-sync-state.json'])
+// Značka hostingu VEDOS ve složkách, do kterých PHP zapisuje. V pořádku je jen prázdná.
+const znackaVedos = p => p.velikost === 0 && p.cesta.endsWith('/.vedos-pristup')
 // Dočasný soubor zapsat_soubor() (přejmenuje se během milisekund, může ale zůstat po pádu PHP).
 const DOCASNE_V_DATECH = /^api\/data\/(nastaveni|nastaveni-zaloha)\.php\.[0-9a-f]{8}\.tmp$/
 // Jména, která smí do skriptu lftp (stahování): jen písmena, číslice a . _ - + @, segmenty nezačínají „-“.
@@ -287,7 +290,7 @@ function vyhodnotit(a) {
     if (p.typ !== 'f') duvody.push(`typ „${p.typ}“ (odkaz / zvláštní soubor)`)
     if (PODEZRELE_V_DATECH.test(jmeno) && !OCEKAVANE_V_DATECH.has(p.cesta)) duvody.push('spustitelná přípona nebo konfigurace serveru')
     if (/\.php\d?\./i.test(jmeno) && !DOCASNE_V_DATECH.test(p.cesta)) duvody.push('dvojitá přípona .php.')
-    if (skryty(p.cesta.slice(DATA.length)) && !SKRYTE_V_DATECH.has(p.cesta)) duvody.push('skrytý soubor')
+    if (skryty(p.cesta.slice(DATA.length)) && !SKRYTE_V_DATECH.has(p.cesta) && !znackaVedos(p)) duvody.push('skrytý soubor')
     if (p.velikost !== null && p.velikost > LIMIT_VELIKOSTI) duvody.push(`velikost ${(p.velikost / MB).toFixed(1)} MB`)
     if (duvody.length) podezrele.push(`${cisty(p.cesta)}  (${duvody.join(', ')}; ${p.velikost ?? '?'} B, ${p.cas})`)
   }

@@ -53,7 +53,7 @@ Upozornění farmě na telefon (Web Push): `api/_push.php` (`poslat_push()`), od
 - Přístup: secrets `SFTP_USERNAME`, `SFTP_PASSWORD` (případně proměnná `SFTP_SLOZKA`, když skript složku webu nenajde sám). Zakládá se na
   https://client.vedos.hosting a uloží ho `bash scripts/data-serveru.sh nastavit` (do `.env` i na GitHub pro toto repo a mapu).
   **Staré účty FTP (`w395099…`, secrets `FTP_*`) vedou na původní server** – nahrávání projde, ale na webu se nic nezmění.
-- `.htaccess` mohl hosting při přesunu upravit. Nasazení ho přepíše, jen když se změní v repu – předtím se podívat, co je na serveru.
+- Hosting si na serveru zakládá vlastní soubory (`.vedos-*`, `api/data/objednavky/.htaccess`) – nemazat, nasazení na ně nesahá.
 - Běhy, které sahají na server (nasazení, kontrola, mazání objednávek), jdou po jednom ve společné frontě `wedos`.
 - Běží při každém pushi na `main` (a ručně přes workflow_dispatch). GitHub Pages se už nenasazuje.
 - `kontrola-serveru.yml` — jen ručně: porovná soubory na serveru s buildem (cizí/změněné soubory, webshelly), zjistí verzi PHP a jestli PHP vidí adresu návštěvníka, nebo CDN. Logy jsou veřejné – nevypisuje obsah ani data.

@@ -5,6 +5,10 @@
 # Stav nasazení (deploy-wedos.yml, scripts/nasazeni)
 .ftp-deploy-sync-state.json
 
+# Soubory hostingu VEDOS (vytváří a přepisuje je sám): stránka 404 a prázdná značka „statický web“
+.vedos-404.php
+.vedos-html-prvni
+
 # Prázdné složky ze struktury hostingu Wedos (domény a subdomény)
 domains/.gitkeep
 subdom/.gitkeep
