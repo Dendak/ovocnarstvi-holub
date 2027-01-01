@@ -55,7 +55,9 @@ objednavka() { # objednavka <VS> <částka> [úprava jq]
   jq -n --arg vs "$1" --argjson c "$2" '{cislo: "OH-\($vs[0:6])-\($vs[6:])", vs: $vs, castka: $c, celkem: $c, platba: "prevod", zaplaceno: 0, platby: [],
     jmeno: "Zkouška", email: "zkouska@example.com", souhrn: "zkouška", datum: "", vytvoreno: (now | todate)}' | jq "${3:-.}" > "$D/objednavky/$1.json"
 }
-zprava() { # zprava <číslo> <VS> <částka> [úprava textu pro sed] [podepsaná doména]: upozornění banky s podpisem DKIM
+# zprava <číslo> <VS> <částka> [úprava textu pro sed] [podepsaná doména]: upozornění banky s podpisem DKIM v nejjednodušší
+# podobě (simple, h=from). Při úpravě dkim_pole() nebo dkim_telo() přidat i podpis relaxed.
+zprava() {
   local od='From: Ceska sporitelna <info@csas.cz>' telo podpis
   telo=$(sed "${4:-}" << EOF
 Směr platby: příchozí
@@ -75,7 +77,7 @@ posta() { # předměty e-mailů od minula
   local f; for f in "$W"/posta/*; do [ -e "$f" ] || continue; sed -n 's/^Subject: =?UTF-8?B?\([^?]*\)?=.*/\1/p' "$f" | base64 -d; echo ' #'; rm "$f"; done | sort | tr -d '\n'
 }
 hledani() { grep SEARCH "$W/schranka/prikazy.log" | tail -1; }
-pred_dny() { TZ=Europe/Prague LC_ALL=C date -d "$1 days ago" +%-d-%b-%Y; }
+datum() { TZ=Europe/Prague LC_ALL=C date -d "$1" +%-d-%b-%Y; }
 
 echo "== Než cokoli poběží"
 schranka funguje
@@ -83,12 +85,13 @@ z_webu ulohy.php;       over 'hlídání hlásí, že úlohy neběží' "$kod $v
 
 echo "== Běžný provoz"
 z_cronu platby.php;     over 'CRON: kontrola plateb' "$kod $vystup" '0 {"ok":true,"zprav":0,*'
-over 'napoprvé jen posledních 7 dní, ne celá historie' "$(hledani)" "UID SEARCH SINCE $(pred_dny 7) FROM \"csas.cz\""
+over 'napoprvé jen posledních 7 dní, ne celá historie' "$(hledani)" "UID SEARCH SINCE $(datum '7 days ago') FROM \"csas.cz\""
 z_cronu upozorneni.php; over 'CRON: večerní přehled' "$kod $vystup" '0 {"ok":true,"vysledek":"*'
 z_webu ulohy.php;       over 'hlídání je spokojené' "$kod $vystup" '200 {"ok":true,"minuty":{"cron_platby":0,"cron_prehled":0,"schranka":0}}'
 z_webu upozorneni.php;  over 'web nevidí podrobnosti přehledu' "$kod $vystup" '200 {"ok":true}'
 pred=$(wc -l < "$W/schranka/prikazy.log"); pozdeji
 z_webu platby.php;      over 'web nevidí podrobnosti kontroly' "$kod $vystup" '200 {"ok":true}'
+z_webu 'platby.php?znovu=1'; over 'odkaz z e-mailu bez přihlášení pošle na přihlášení' "$kod $vystup" '302 '
 over 'dokud kontrola z CRONu funguje, návštěva do schránky nesahá' "$(wc -l < "$W/schranka/prikazy.log")" "$pred"
 
 echo "== Platba"
@@ -127,7 +130,7 @@ over 'a nic se nepřipíše' "$(ucet 270101123)" '500 Kč, plateb 1'
 zprava 23 270101123 700 's/příchozí/odchozí/'; zprava 24 '' 0 's/.*/Novinky z banky/'; kontrola
 over 'odchozí platba a jiná pošta z banky nikoho neruší' "$vystup $(posta)" '*"zprav":2,"z_banky":2,"sparovano":0} '
 stav '.uidvalidity = "0" | .vysledek.cas = (now - 864000 | todate)'; kontrola
-over 'nová schránka po delším výpadku: čte se od poslední povedené kontroly' "$(hledani)" "UID SEARCH SINCE $(pred_dny 11) FROM \"csas.cz\""
+over 'nová schránka po delším výpadku: čte se od poslední povedené kontroly' "$(hledani)" "UID SEARCH SINCE $(datum '264 hours ago') FROM \"csas.cz\""
 over 'a nic se neopakuje' "$vystup $(ucet 270101123), e-maily: $(posta)" '{"ok":true,"zprav":14,"z_banky":10,"sparovano":0} 500 Kč, plateb 1, e-maily: '
 zprava 25 270101123 800 's/ Kč/ CZK/'; kontrola
 over 'banka změní podobu upozornění: farma to ví' "$kod $(posta)" '0 PLATBA K RUČNÍ KONTROLE #'

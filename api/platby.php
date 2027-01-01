@@ -30,6 +30,8 @@ if (empty($n['heslo_platby'])) konec(['ok' => false, 'duvod' => 'nenastaveno']);
 
 $znovu = $farma && isset($_GET['znovu']);
 $ted = $farma && isset($_GET['ted']);
+// Odkaz z e-mailu (viz níž) otevřený bez přihlášení: nejdřív přihlásit, jinak by odpověděl ok:true a nic neprošel.
+if (isset($_GET['znovu']) && !$farma) { header('Location: rozvoz.php'); exit; }
 
 $zamek = fopen(data_cesta('platby.lock'), 'c');
 if (!flock($zamek, LOCK_EX | LOCK_NB)) konec(['ok' => true, 'duvod' => 'bezi']);
@@ -85,13 +87,17 @@ try {
     } catch (Throwable $e) {
       // Jedna zpráva nesmí zastavit ostatní ani potichu zmizet: napsat o ní farmě a pokračovat další.
       zapsat_log('platby: zprávu z banky nejde zpracovat – ' . $e->getMessage());
+      // Která to je: předmět a datum. Stačí začátek zprávy, na celé už PHP mohlo spadnout.
+      $hl = hlavicky_zpravy(substr($literaly[0] ?? '', 0, 20000));
+      $ktera = mb_decode_mimeheader($hl['subject'][0] ?? '') . ' (' . ($hl['date'][0] ?? '') . ')';
       $znovuOdkaz = WEB . '/api/platby.php?znovu=1';
       ohlasit_farme('PLATBA K RUČNÍ KONTROLE',
-        "Přišla zpráva z banky, kterou server neumí zpracovat ({$e->getMessage()}).\nPlatba z ní možná není u objednávky. Zkontrolujte ji prosím v internetovém bankovnictví.\n"
-        . "Až bude příčina opravená, přihlaste se do 7 dnů k objednávkám a otevřete $znovuOdkaz – server ji zkusí připsat znovu.\n",
-        email_html('Platba k ruční kontrole', '<p>Přišla zpráva z banky, kterou server neumí zpracovat (' . h($e->getMessage()) . ').</p>'
-          . '<p><b>Platba z ní možná není u objednávky.</b> Zkontrolujte ji prosím v internetovém bankovnictví.</p>'
-          . '<p>Až bude příčina opravená, přihlaste se do 7 dnů k objednávkám a otevřete <a href="' . $znovuOdkaz . '" style="color:#2f5a33">tento odkaz</a> – server ji zkusí připsat znovu.</p>'));
+        "Přišla zpráva z banky, kterou server neumí zpracovat ({$e->getMessage()}).\nZpráva: $ktera\n"
+        . "Jestli jde o platbu, možná není u objednávky – zkontrolujte ji prosím v internetovém bankovnictví.\n"
+        . "Až bude příčina opravená, přihlaste se k objednávkám a otevřete $znovuOdkaz – server ji zkusí připsat znovu (jde to do 7 dnů od přijetí zprávy).\n",
+        email_html('Platba k ruční kontrole', '<p>Přišla zpráva z banky, kterou server neumí zpracovat (' . h($e->getMessage()) . ').<br>Zpráva: <b>' . h($ktera) . '</b></p>'
+          . '<p><b>Jestli jde o platbu, možná není u objednávky</b> – zkontrolujte ji prosím v internetovém bankovnictví.</p>'
+          . '<p>Až bude příčina opravená, přihlaste se k objednávkám a otevřete <a href="' . $znovuOdkaz . '" style="color:#2f5a33">tento odkaz</a> – server ji zkusí připsat znovu (jde to do 7 dnů od přijetí zprávy).</p>'));
     }
     $stav['posledni'] = $uid; // až teď – přerušenou zprávu dokončí příští kontrola
   }
