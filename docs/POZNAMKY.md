@@ -9,7 +9,7 @@ Na konci každé session: co je hotové, co je rozdělané, co dál.
      (rovnou ho nastaví, ukáže jen jednou a začne platit do 2 minut).
   2. Na PC `bash scripts/data-serveru.sh nastavit` – vyzkouší přihlášení, uloží do `.env` a na GitHub (toto repo i mapa).
   3. Actions → „Kontrola serveru“, pak „Nasazení webu“. Do té doby nasazení končí chybou „Chybí přístup k novému hostingu“ a živý web zůstává na verzi ze 7. 12.
-  V administraci ověřeno 1. 1.: kořenový `.htaccess` je beze změny (132 B jako z workflow), PHP 8.5, otisk klíče serveru sedí s `known_hosts`, zálohy webu dělá Wedos každou noc.
+  V administraci ověřeno 1. 1.: kořenový `.htaccess` je beze změny (132 B jako z workflow), PHP 8.5, otisk klíče serveru sedí s `known_hosts`. Zálohy prý Wedos dělá každou noc (7 denních), seznam se ale nenačetl.
   V kořeni webu má Wedos vlastní soubory `.vedos-404.php` a `.vedos-html-prvni` (nasazení na ně nesahá; když kontrola nenajde nic divného, přidat je do `povolene.txt`).
   Kontrola ukáže, jestli Wedos upravil ostatní `.htaccess` (pak tu úpravu převzít do repa) a jestli PHP vidí adresu návštěvníka, nebo CDN
   (pak rozsah CDN do `DUVERYHODNE_PROXY` v `api/_spolecne.php`, jinak limity platí pro všechny zákazníky dohromady). Staré secrets `FTP_*` v obou repech pak smazat.
