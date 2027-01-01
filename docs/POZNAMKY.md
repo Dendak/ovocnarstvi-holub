@@ -98,6 +98,8 @@ Nic rozpracovaného v kódu není, main = produkce je čistá.
   výsledek posledního běhu je vidět po novém načtení celé stránky). Předtím je spouštěl jen GitHub (`platby.yml`), místo každých 10 minut 1–8× denně.
   `platby.yml` nahradil `hlidani.yml`: zeptá se `api/ulohy.php`, a když úloha nebo kontrola plateb stojí déle než hodinu, běh selže (GitHub pošle e-mail) a úlohy se spustí odsud.
   GitHub ho ale spouští jen několikrát denně (mezery i přes 20 hodin), proto delší výpadek kontroly plateb hlásí farmě e-mailem i sám server.
+  Vyzkoušeno naostro 1. 1. ve 20:50: obě úlohy běží (kontrola plateb trvá 0,3 s), `api/ulohy.php` vrací 200. Hlídání skončilo chybou, dokud kontrola plateb z CRONu neběžela, a po zapnutí zeleně.
+  Nevyzkoušené na novém hostingu zůstává připsání skutečné platby: ve schránce zatím žádné nové upozornění není. Po první platbě zkontrolovat, že přišel e-mail „ZAPLACENO …“.
   Přehled zatím nemá komu chodit: na serveru není `push.json`, upozornění si nezapnul žádný telefon (viz „Upozornění na telefonu“ výš).
 - **Kontrola plateb přepsaná tak, aby se platba neztratila ani nepřipsala dvakrát**, i když server uprostřed spadne: připsat → označit jako vyřízené → e-mail; co se nepřipíše, se označí až po e-mailu farmě.
   Dřív mohla platba potichu zmizet při pádu PHP, u poškozené objednávky, po změně podoby upozornění banky, nebo bez použitelného VS, když částka seděla na víc objednávek. Teď o tom vždycky přijde e-mail.
